@@ -264,7 +264,7 @@ La URL https://fernandezangjesus2908.github.io/ ya está activa. Se actualiza so
   - El estado de pago no puede verificarse en servidor.
   - No hay webhooks ni notificaciones automáticas.
 - En esta vista la tienda corre con `VITE_DEMO_MODE=true`, así que verás la franja **Vista demo** y los avisos correspondientes.
-- Las rutas públicas (`/tienda`, `/diseno`, `/diario`, `/diario/...`, `/politicas`) tienen su propio `index.html` generado en el build; las rutas dinámicas (`/pedido/...`, `/patron?...`, `/pago/...`) usan `404.html` como respaldo de SPA. Para producción y SEO serio, usa Vercel.
+- Las rutas principales (`/tienda`, `/diseno`, `/diario`, `/diario/...`, `/politicas`, `/patron`, `/checkout`, `/pago/exito`, `/pago/pendiente`, `/pago/error`) tienen su propio `index.html` generado en el build (GitHub Pages redirige `/tienda` → `/tienda/` y mantiene la consulta, por ejemplo `/patron/?d=...`). Las rutas dinámicas como `/pedido/MD-...` usan `404.html` como respaldo de SPA. Para producción y SEO serio, usa Vercel.
 - Si quieres usar GitHub Pages con pagos, publica el backend en Vercel y define en GitHub la variable `VITE_API_BASE_URL` con la URL de tu proyecto Vercel. Las funciones ya envían cabeceras CORS (`Access-Control-Allow-Origin: *`) para permitirlo.
 
 **Configurar variables en GitHub Pages:**
@@ -682,7 +682,7 @@ Si el proyecto está importado en Vercel, el push redeploya solo; si usas GitHub
 | `ads.txt` da 404 | `VITE_ADSENSE_CLIENT` está vacío al compilar. | Agrégalo en Vercel y redeploya; el archivo se genera en el build. |
 | Los eventos no llegan a GA4 | La persona no aceptó cookies analíticas, falta `VITE_GA4_ID` o el bloqueador de anuncios impide la carga. | Prueba aceptando “Aceptar todo” en una ventana limpia; revisa Red (`googletagmanager.com`) y DebugView. |
 | Cambié una variable y no veo el cambio | Los sitios estáticos se compilan; las variables `VITE_*` se incrustan en el build. | Vuelve a desplegar (Redeploy en Vercel o Run workflow en GitHub Actions). |
-| En GitHub Pages una ruta interna da error o 404 | GitHub Pages no tiene servidor; las rutas dinámicas usan `404.html`. | Usa Vercel para producción. Las rutas públicas principales ya tienen `index.html` propio; si agregas una ruta pública nueva, añádela a `STATIC_ROUTES` en `vite.config.ts`. |
+| En GitHub Pages una ruta interna da error o 404 | GitHub Pages no tiene servidor; las rutas no listadas (como `/pedido/MD-...`) usan `404.html`, que igual renderiza la app pero responde con código 404. | Usa Vercel para producción. Las rutas principales ya tienen `index.html` propio; si agregas una ruta pública nueva, añádela a `STATIC_ROUTES` (va al sitemap) o a `EXTRA_STATIC_PATHS` (sin sitemap) en `vite.config.ts`. |
 | El diseñador no responde igual en mi teléfono | Al arrastrar desde la paleta, el navegador puede interpretar el gesto como scroll si el toque se mueve muy poco. | Toca la figura para agregarla automáticamente; para arrastrar, mantén presionado y mueve con decisión. El área de cada figura tiene `touch-action: none` para permitir el arrastre. |
 | `npm run test:e2e` falla al iniciar el navegador | Falta el navegador de Playwright. | Ejecuta `npx playwright install chromium` y reintenta. |
 | `403` o error de CORS al usar GitHub Pages + Vercel | `VITE_API_BASE_URL` mal escrito o el backend no está desplegado. | Usa la URL base de Vercel sin `/` final (ej. `https://maison-dao.vercel.app`) y verifica `/api/health` en ese dominio. |
