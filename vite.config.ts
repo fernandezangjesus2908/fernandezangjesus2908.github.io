@@ -54,9 +54,18 @@ function maisonDaoBuildPlugin(siteUrl: string, adsenseClient: string): Plugin {
         fs.writeFileSync(path.join(dist, 'ads.txt'), `google.com, ${publisher}, DIRECT, f08c47fec0942fa0\n`);
       }
       // Compatibilidad con alojamiento estático (GitHub Pages): rutas SPA y sin Jekyll.
+      // Cada ruta pública tiene su propio index.html para que los enlaces directos
+      // respondan 200 (GitHub Pages redirige /tienda → /tienda/). En Vercel las
+      // reescrituras de vercel.json siguen funcionando igual.
       const indexHtml = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
       fs.writeFileSync(path.join(dist, '404.html'), indexHtml);
       fs.writeFileSync(path.join(dist, '.nojekyll'), '');
+      for (const route of STATIC_ROUTES) {
+        if (route.path === '/') continue;
+        const dir = path.join(dist, route.path.replace(/^\/+/, ''));
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, 'index.html'), indexHtml);
+      }
     },
   };
 }

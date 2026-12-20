@@ -567,11 +567,15 @@ export function Checkout() {
 
                 <div className="payment-method">
                   <span className="payment-method__logo">
-                    <CreditCard size={20} />
+                    {SITE.mpEnabled ? <CreditCard size={20} /> : <MessageCircle size={20} />}
                   </span>
                   <div>
-                    <strong>Mercado Pago</strong>
-                    <small>Tarjetas de crédito, débito y hasta 6 cuotas · Pago protegido</small>
+                    <strong>{SITE.mpEnabled ? 'Mercado Pago' : 'Pedido por WhatsApp'}</strong>
+                    <small>
+                      {SITE.mpEnabled
+                        ? 'Tarjetas de crédito, débito y hasta 6 cuotas · Pago protegido'
+                        : 'Coordinamos transferencia o link de pago por WhatsApp.'}
+                    </small>
                   </div>
                   <span className="payment-method__check">
                     <Check size={15} />
@@ -585,39 +589,58 @@ export function Checkout() {
                 )}
 
                 <div className="payment-total">
-                  <span>Total a pagar</span>
+                  <span>{SITE.mpEnabled ? 'Total a pagar' : 'Total del pedido'}</span>
                   <strong>{formatPrice(total)}</strong>
                 </div>
 
-                <button type="submit" className="btn btn--primary btn--block btn--lg" disabled={submitting}>
-                  {submitting ? (
-                    <>
-                      <Loader2 size={18} className="spin" /> Abriendo Mercado Pago…
-                    </>
-                  ) : (
-                    <>
-                      <Lock size={17} /> Pagar con Mercado Pago <ArrowRight size={18} />
-                    </>
-                  )}
-                </button>
+                {SITE.mpEnabled ? (
+                  <>
+                    <button type="submit" className="btn btn--primary btn--block btn--lg" disabled={submitting}>
+                      {submitting ? (
+                        <>
+                          <Loader2 size={18} className="spin" /> Abriendo Mercado Pago…
+                        </>
+                      ) : (
+                        <>
+                          <Lock size={17} /> Pagar con Mercado Pago <ArrowRight size={18} />
+                        </>
+                      )}
+                    </button>
 
-                <div className="payment-divider">
-                  <span>o si prefieres</span>
-                </div>
+                    <div className="payment-divider">
+                      <span>o si prefieres</span>
+                    </div>
 
-                <button
-                  type="button"
-                  className="btn btn--whatsapp btn--block btn--lg"
-                  onClick={handleWhatsAppOrder}
-                  disabled={submitting}
-                >
-                  <MessageCircle size={18} /> Hacer pedido por WhatsApp
-                </button>
+                    <button
+                      type="button"
+                      className="btn btn--whatsapp btn--block btn--lg"
+                      onClick={handleWhatsAppOrder}
+                      disabled={submitting}
+                    >
+                      <MessageCircle size={18} /> Hacer pedido por WhatsApp
+                    </button>
 
-                <p className="payment-note">
-                  Al pagar con Mercado Pago serás redirigido a su sitio seguro. Si eliges WhatsApp, guardamos tu pedido
-                  y abrimos la conversación con el resumen y el enlace a tu patrón.
-                </p>
+                    <p className="payment-note">
+                      Al pagar con Mercado Pago serás redirigido a su sitio seguro. Si eliges WhatsApp, guardamos tu
+                      pedido y abrimos la conversación con el resumen y el enlace a tu patrón.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn--whatsapp btn--block btn--lg"
+                      onClick={handleWhatsAppOrder}
+                      disabled={submitting}
+                    >
+                      <MessageCircle size={18} /> Hacer pedido por WhatsApp
+                    </button>
+                    <p className="payment-note">
+                      Guardamos tu pedido y abrimos WhatsApp con el resumen y el enlace a tu patrón para coordinar el
+                      pago y la entrega.
+                    </p>
+                  </>
+                )}
               </section>
             </form>
 
