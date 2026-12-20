@@ -1,0 +1,73 @@
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar sitio
+        env:
+          # Variables públicas del sitio. Configúralas en Settings → Secrets and variables → Actions → Variables.
+          # GitHub Pages no ejecuta las funciones de /api (Mercado Pago); para cobrar en línea usa Vercel.
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://fernandezangjesus2908.github.io' }}
+          VITE_DEMO_MODE: ${{ vars.VITE_DEMO_MODE || 'true' }}
+          VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
+          VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+          VITE_INSTAGRAM_URL: ${{ vars.VITE_INSTAGRAM_URL }}
+          VITE_CURRENCY: ${{ vars.VITE_CURRENCY }}
+          VITE_SHIPPING_COST: ${{ vars.VITE_SHIPPING_COST }}
+          VITE_FREE_SHIPPING_THRESHOLD: ${{ vars.VITE_FREE_SHIPPING_THRESHOLD }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_MP_ENABLED: ${{ vars.VITE_MP_ENABLED }}
+          VITE_GA4_ID: ${{ vars.VITE_GA4_ID }}
+          VITE_GTM_ID: ${{ vars.VITE_GTM_ID }}
+          VITE_META_PIXEL_ID: ${{ vars.VITE_META_PIXEL_ID }}
+          VITE_ADSENSE_CLIENT: ${{ vars.VITE_ADSENSE_CLIENT }}
+          VITE_ADSENSE_SLOT_HOME: ${{ vars.VITE_ADSENSE_SLOT_HOME }}
+          VITE_ADSENSE_SLOT_SHOP: ${{ vars.VITE_ADSENSE_SLOT_SHOP }}
+          VITE_ADSENSE_SLOT_ARTICLE: ${{ vars.VITE_ADSENSE_SLOT_ARTICLE }}
+        run: npm run build
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir artefacto
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
