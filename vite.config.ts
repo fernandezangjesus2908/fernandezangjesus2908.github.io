@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
+/** Rutas privadas que no van al sitemap pero sí reciben carpeta estática para GitHub Pages. */
+const EXTRA_STATIC_PATHS = ['/patron', '/checkout', '/pago/exito', '/pago/pendiente', '/pago/error'];
+
 const STATIC_ROUTES = [
   { path: '/', priority: '1.0' },
   { path: '/tienda', priority: '0.9' },
@@ -60,9 +63,9 @@ function maisonDaoBuildPlugin(siteUrl: string, adsenseClient: string): Plugin {
       const indexHtml = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
       fs.writeFileSync(path.join(dist, '404.html'), indexHtml);
       fs.writeFileSync(path.join(dist, '.nojekyll'), '');
-      for (const route of STATIC_ROUTES) {
-        if (route.path === '/') continue;
-        const dir = path.join(dist, route.path.replace(/^\/+/, ''));
+      for (const routePath of [...STATIC_ROUTES.map((r) => r.path), ...EXTRA_STATIC_PATHS]) {
+        if (routePath === '/') continue;
+        const dir = path.join(dist, routePath.replace(/^\/+/, ''));
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, 'index.html'), indexHtml);
       }
