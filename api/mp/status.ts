@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { allowOptions, mpFetch, mpToken, type MpPayment } from '../_lib/core';
+import { allowOptions, mpFetch, mpToken, type MpPayment } from '../_lib/core.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (allowOptions(req, res, 'GET')) return;

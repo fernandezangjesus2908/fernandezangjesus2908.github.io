@@ -2,7 +2,8 @@
 
 Tienda online de velas artesanales con **diseñador interactivo de patrones**: las personas arrastran figuras (peonías, rosas, rosas mini, ositos, copos de nieve y el Nacimiento Belén), eligen colores y recipiente, y el taller recibe una hoja de armado imprimible para replicar el diseño exacto.
 
-- **Vista publicada (demo):** https://fernandezangjesus2908.github.io/
+- **Tienda publicada en Vercel (modo demo, backend activo):** https://maison-dao.vercel.app/
+- **Espejo estático en GitHub Pages:** https://fernandezangjesus2908.github.io/
 - **Repositorio:** https://github.com/fernandezangjesus2908/fernandezangjesus2908.github.io
 - **Instrucciones completas:** [INSTRUCCIONES.md](./INSTRUCCIONES.md)
 
@@ -28,4 +29,4 @@ npx playwright install chromium
 npm run test:e2e             # 4 pruebas de navegador
 ```
 
-> La vista de GitHub Pages corre en **modo demo** porque aún faltan las credenciales reales de WhatsApp, Mercado Pago y AdSense. Para cobrar en línea y recibir notificaciones, publica la misma carpeta en Vercel siguiendo [INSTRUCCIONES.md](./INSTRUCCIONES.md).
+> La tienda ya está publicada en Vercel con sus funciones `/api` operativas, pero corre en **modo demo** porque aún faltan las credenciales reales de WhatsApp, Mercado Pago, AdSense y analítica. Para activar pagos y notificaciones, agrega esas variables en Vercel y haz Redeploy siguiendo [INSTRUCCIONES.md](./INSTRUCCIONES.md).

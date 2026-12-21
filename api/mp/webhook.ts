@@ -9,7 +9,7 @@ import {
   sendWhatsAppText,
   verifyMpSignature,
   type MpPayment,
-} from '../_lib/core';
+} from '../_lib/core.js';
 
 /**
  * Webhook de Mercado Pago (notificaciones de pago).

@@ -11,7 +11,7 @@ import {
   priceItems,
   sanitizeText,
   type PreferencePayload,
-} from '../_lib/core';
+} from '../_lib/core.js';
 
 interface MpPreferenceResponse {
   id?: string;

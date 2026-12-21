@@ -6,10 +6,10 @@ import {
   unitsUsed,
   type ContainerId,
   type PresetFigure,
-} from '../../src/data/figures';
-import { productById } from '../../src/data/products';
-import { decodePattern, describePattern } from '../../src/lib/pattern';
-import type { Order } from '../../src/lib/orders';
+} from '../../src/data/figures.js';
+import { productById } from '../../src/data/products.js';
+import { decodePattern, describePattern } from '../../src/lib/pattern.js';
+import type { Order } from '../../src/lib/orders.js';
 
 export const MP_API = 'https://api.mercadopago.com';
 

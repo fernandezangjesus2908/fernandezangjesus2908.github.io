@@ -7,7 +7,7 @@ import {
   notifyEnv,
   sanitizeOrder,
   sendWhatsAppText,
-} from './_lib/core';
+} from './_lib/core.js';
 
 /**
  * Registro opcional de pedidos (especialmente los enviados por WhatsApp).

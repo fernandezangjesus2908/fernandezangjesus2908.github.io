@@ -10,7 +10,7 @@ import {
   type DesignFigure,
   type FigureTypeId,
   type PresetFigure,
-} from '../data/figures';
+} from '../data/figures.js';
 
 /** Datos mínimos para reconstruir un patrón sin base de datos. */
 export interface DecodedPattern {

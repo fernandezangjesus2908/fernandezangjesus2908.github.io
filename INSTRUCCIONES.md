@@ -4,10 +4,11 @@ Guía para usar, publicar, conectar y mantener tu tienda de velas artesanales co
 
 > **Resumen rápido**
 >
-> - **Vista publicada ahora mismo (modo demo):** https://fernandezangjesus2908.github.io/
+> - **Tienda publicada en Vercel (modo demo, backend `/api` activo):** https://maison-dao.vercel.app/
+> - **Espejo estático en GitHub Pages:** https://fernandezangjesus2908.github.io/
 > - **Código:** https://github.com/fernandezangjesus2908/fernandezangjesus2908.github.io
-> - **Para vender de verdad:** publica la misma carpeta en **Vercel** (la vista actual de GitHub Pages no ejecuta las funciones de pago) y agrega tus credenciales de Mercado Pago, WhatsApp, analítica y AdSense. Todo está explicado abajo paso a paso.
-> - **Tiempo estimado de puesta en marcha real:** 30–45 minutos.
+> - **Para vender de verdad:** la infraestructura ya está publicada en Vercel; solo faltan tus credenciales de Mercado Pago, WhatsApp, analítica y AdSense. Se cargan como variables de entorno en Vercel y se hace Redeploy. Todo está explicado abajo paso a paso.
+> - **Tiempo estimado para activar todo:** 20–30 minutos.
 
 ---
 
@@ -70,14 +71,14 @@ Guía para usar, publicar, conectar y mantener tu tienda de velas artesanales co
 
 | Pendiente | Por qué falta | Quién lo hace |
 |---|---|---|
-| Publicar en **Vercel** | La sesión de Vercel en este computador no está iniciada; Vercel no permite publicar sin autenticación. | Tú (5 min) o yo contigo tras iniciar sesión |
+| Publicar en **Vercel** | ✅ **Hecho:** https://maison-dao.vercel.app/ ya está en línea con el backend `/api` activo y en modo demo. Falta instalar la GitHub App de Vercel para auto-deploy en cada push (opcional; mientras tanto se publica con `npx vercel --prod`). | Listo / opcional |
 | **Mercado Pago** real | Necesita tu `MP_ACCESS_TOKEN` y `MP_WEBHOOK_SECRET` (secretos de tu cuenta). | Tú, siguiendo la sección 6 |
 | **WhatsApp** real | Necesita tu número de WhatsApp Business. | Tú, sección 7 |
 | **AdSense** | Necesita tu cuenta de AdSense aprobada y los IDs de editor/bloques. | Tú, sección 8 |
 | **Analítica** | Necesita tu ID de GA4 / GTM / Meta Pixel. | Tú, sección 9 |
 | Dominio propio (opcional) | No se compró ningún dominio. | Tú, sección 5.4 |
 
-> **Importante:** la dirección publicada `https://fernandezangjesus2908.github.io/` es una **vista demo funcional**: puedes navegar, diseñar, agregar al carrito y ver el flujo completo, pero los pedidos quedan guardados solo en el navegador de quien la visita y no se cobra dinero real. No la compartas como tienda definitiva hasta completar la sección 6 y publicar en Vercel.
+> **Importante:** la tienda ya está publicada en **Vercel** (`https://maison-dao.vercel.app/`) con sus funciones `/api` operativas, pero corre en **modo demo** porque aún no tiene tus credenciales reales. Puedes navegar, diseñar, agregar al carrito y ver el flujo completo; al pulsar “Pagar con Mercado Pago” el servidor responde `503 mp_not_configured` y el pedido pasa a la vista previa de WhatsApp. Los pedidos quedan guardados solo en el navegador de quien visita y **no se cobra dinero real** hasta que cargues `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, tu `VITE_WHATSAPP_NUMBER` y pongas `VITE_DEMO_MODE=false` (secciones 6 y 7). La dirección de GitHub Pages (`https://fernandezangjesus2908.github.io/`) es solo un espejo estático de la misma vista demo.
 
 ---
 
@@ -205,60 +206,53 @@ Copia `.env.example` a `.env.local` para desarrollo. En Vercel se cargan en **Pr
 
 ## 5. Publicar en línea
 
-### 5.1 Opción recomendada: Vercel (frontend + pagos + webhooks)
+### 5.1 Vercel (frontend + pagos + webhooks) — ya publicado
 
-Vercel sirve el sitio y ejecuta automáticamente las funciones de `api/` en el mismo dominio. Ya existe `vercel.json` con las reescrituras y cabeceras necesarias.
+Vercel sirve el sitio y ejecuta automáticamente las funciones de `api/` en el mismo dominio. El proyecto ya está creado, enlazado a esta carpeta (`.vercel/project.json`) y publicado en producción:
 
-**Desde la web (recomendado):**
+- **URL de producción:** https://maison-dao.vercel.app/
+- **Proyecto Vercel:** `fernandezangjesus2908/maison-dao`
+- **Variables ya cargadas:** `VITE_SITE_URL=https://maison-dao.vercel.app`, `PUBLIC_SITE_URL=https://maison-dao.vercel.app`, `VITE_DEMO_MODE=true`.
+- **Diagnóstico:** `https://maison-dao.vercel.app/api/health` responde `{"ok":true,...,"integraciones": todas en false}` porque aún no hay credenciales de pago/notificación. Las rutas `/api/*` ya funcionan (por ejemplo `/api/mp/preference` responde `503 mp_not_configured` a propósito hasta cargar el token).
 
-1. Entra a https://vercel.com y crea cuenta o inicia sesión (puedes usar “Continue with GitHub”).
-2. **Add New… → Project → Import Git Repository** y elige `fernandezangjesus2908/fernandezangjesus2908.github.io`. Autoriza el acceso si lo pide.
-3. Vercel detecta Vite. Confirma:
-   - Framework Preset: **Vite**
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-   - Install Command: `npm install`
-4. En **Environment Variables** agrega todas las de la sección 4 (al menos `VITE_SITE_URL` con la URL que te asigne Vercel, `PUBLIC_SITE_URL`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `VITE_WHATSAPP_NUMBER`). Deja `VITE_DEMO_MODE=false` cuando ya tengas lo esencial configurado.
-5. Pulsa **Deploy**. En 1–2 minutos tendrás una URL tipo `https://maison-dao.vercel.app`.
-6. Entra a `https://TU-URL/api/health`. Debe responder algo como:
-   ```json
-   {"ok":true,"service":"maison-dao","integrations":{"mercadoPago":true,"mpWebhookSecret":true,"orderWebhook":false,"whatsappCloud":false}}
-   ```
-7. Vuelve a **Settings → Environment Variables**, confirma que `VITE_SITE_URL` y `PUBLIC_SITE_URL` tengan la URL final (sin `/` al final) y haz **Redeploy** si cambiaste algo.
-8. Prueba una compra real pequeña (o con usuarios de prueba de Mercado Pago) antes de difundir la tienda.
+**Para activar pagos, WhatsApp y analítica:**
+
+1. Entra a https://vercel.com/fernandezangjesus2908/maison-dao → **Settings → Environment Variables**.
+2. Agrega las variables de la sección 4 que necesites (como mínimo `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `VITE_WHATSAPP_NUMBER`; luego `VITE_DEMO_MODE=false`, `VITE_GA4_ID`, `VITE_ADSENSE_CLIENT`, etc.). Marca **Production** (y **Preview** si quieres probar antes).
+3. Ve a **Deployments → ⋯ → Redeploy** (o ejecuta `npx vercel --prod` desde la carpeta del proyecto) para que las variables `VITE_*` se incrusten en el build.
+4. Verifica `https://maison-dao.vercel.app/api/health`: las integraciones configuradas deben aparecer en `true`.
+5. Prueba una compra real pequeña (o con usuarios de prueba de Mercado Pago) antes de difundir la tienda.
 
 **Desde la terminal (alternativa):**
 
 ```bash
 cd /home/PeridoritoSci726/Descargas/modern-cv/maison-dao
-npx vercel login          # abre el navegador o pide confirmar un código
-npx vercel link           # crea/enlaza el proyecto Maison Dao
+npx vercel login          # ya hecho en este equipo
+npx vercel link --project maison-dao
 # Cargar variables (repite para cada una; elige Production, Preview y Development)
 npx vercel env add MP_ACCESS_TOKEN production
 npx vercel env add MP_ACCESS_TOKEN preview
 npx vercel env add MP_WEBHOOK_SECRET production
-npx vercel env add PUBLIC_SITE_URL production
-npx vercel env add VITE_SITE_URL production
 npx vercel env add VITE_WHATSAPP_NUMBER production
+npx vercel env add VITE_DEMO_MODE production      # valor: false cuando ya tengas lo esencial
 npx vercel env add VITE_GA4_ID production
 npx vercel env add VITE_ADSENSE_CLIENT production
 # ... el resto de variables de la sección 4
 npx vercel --prod
 ```
 
-> En este computador la CLI de Vercel está instalada pero **sin sesión iniciada**; por eso no se publicó aún en Vercel. Si ejecutas `npx vercel login` y me avisas (o lo haces tú con los pasos de arriba), el despliegue queda operativo con las funciones de pago.
-
 **Notas útiles de Vercel:**
 
-- Cada push a `main` en GitHub redeploya automáticamente si importaste el repositorio.
-- Los dominios de preview (`*-git-main-...vercel.app`) también ejecutan las funciones, pero para Mercado Pago usa siempre el dominio de producción (las `back_urls` deben ser estables y HTTPS).
-- Si un pago llega a producción pero quieres probarlo antes, usa las credenciales de prueba de Mercado Pago y usuarios de prueba (sección 6.5), nunca tarjetas reales en pruebas.
+- **Auto-deploy con GitHub:** el repositorio aún no está conectado a la GitHub App de Vercel (`vercel git connect` pidió instalar primero la integración). Para que cada push a `main` redeploye solo, entra a https://github.com/apps/vercel, instala la app para tu cuenta y selecciona el repositorio `fernandezangjesus2908.github.io`; luego ejecuta `npx vercel git connect https://github.com/fernandezangjesus2908/fernandezangjesus2908.github.io.git` o conéctalo desde el panel de Vercel. Mientras tanto, publica con `npx vercel --prod` después de cada cambio.
+- Los dominios de preview también ejecutan las funciones, pero para Mercado Pago usa siempre el dominio de producción (las `back_urls` deben ser estables y HTTPS).
+- Si quieres probar antes de vender, usa las credenciales de prueba de Mercado Pago y usuarios de prueba (sección 6.5), nunca tarjetas reales en pruebas.
+- Si prefieres empezar de cero con otro proyecto, basta importar el repositorio desde https://vercel.com/new con Framework **Vite**, Build Command `npm run build` y Output Directory `dist`.
 
-### 5.2 Lo que ya está publicado: GitHub Pages (vista demo)
+### 5.2 Espejo estático: GitHub Pages (vista demo)
 
-La URL https://fernandezangjesus2908.github.io/ ya está activa. Se actualiza sola con cada push a `main` mediante `.github/workflows/deploy-pages.yml` (acción **Publicar en GitHub Pages**).
+La URL https://fernandezangjesus2908.github.io/ también está activa y se actualiza sola con cada push a `main` mediante `.github/workflows/deploy-pages.yml` (acción **Publicar en GitHub Pages**). Es útil como respaldo gratuito o si algún día separas el frontend (GitHub Pages) del backend (Vercel) usando `VITE_API_BASE_URL`.
 
-- **Ventaja:** ya está en línea, es gratuita y sirve para revisar diseño, catálogo y diseñador.
+- **Ventaja:** es gratuita y sirve para revisar diseño, catálogo y diseñador.
 - **Limitación:** GitHub Pages solo sirve archivos estáticos; **no ejecuta `/api`**. Por eso, en esta vista:
   - Mercado Pago no puede crear pagos reales; el checkout cae al flujo de WhatsApp.
   - El estado de pago no puede verificarse en servidor.
@@ -702,23 +696,19 @@ Si el proyecto está importado en Vercel, el push redeploya solo; si usas GitHub
 
 ---
 
-## 15. Qué necesito de ti para terminar la publicación
+## 15. Qué necesito de ti para terminar de activar la tienda
 
-Si quieres que yo deje todo conectado y publique en Vercel, necesito que hagas una de estas dos cosas:
+La publicación base **ya está hecha en Vercel** (https://maison-dao.vercel.app/) con el backend `/api` operativo y en modo demo. Lo único que falta son tus credenciales y datos reales:
 
-1. **Iniciar sesión en Vercel en este equipo** (recomendado): ejecuta en una terminal
-   ```bash
-   cd /home/PeridoritoSci726/Descargas/modern-cv/maison-dao
-   npx vercel login
-   ```
-   y completa el inicio de sesión en el navegador. Luego avísame “ya inicié sesión” y yo hago el resto (deploy, carga de variables públicas, verificación). Los secretos de Mercado Pago te los pediré para que los pegues directamente en Vercel o en un archivo `.env.local` que no se sube a GitHub.
-2. **O hacerlo tú mismo** siguiendo las secciones 5.1, 6 y 7 de esta guía (30–45 minutos). Los datos que necesitas tener a mano son:
-   - Número de WhatsApp Business en formato internacional (`569XXXXXXXX`).
-   - Access Token de producción de Mercado Pago (`APP_USR-...`) y firma secreta del webhook.
-   - Correo de contacto e Instagram (opcionales).
-   - ID de GA4 (`G-...`), ID de Meta Pixel (opcional).
-   - ID de editor de AdSense (`ca-pub-...`) y los 3 IDs de bloques cuando AdSense apruebe el sitio.
-   - Dominio propio si decides comprarlo.
+- Número de WhatsApp Business en formato internacional (`569XXXXXXXX`).
+- Access Token de producción de Mercado Pago (`APP_USR-...`).
+- Firma secreta del webhook de Mercado Pago (después de crear el webhook en su panel).
+- Correo de contacto e Instagram (opcionales).
+- ID de GA4 (`G-...`), ID de Meta Pixel (opcional).
+- ID de editor de AdSense (`ca-pub-...`) y los 3 IDs de bloques cuando AdSense apruebe el sitio.
+- Dominio propio si decides comprarlo.
+
+Puedes hacerlo tú siguiendo las secciones 5.1, 6, 7, 8 y 9 (20–30 minutos), o pedirme que lo hagamos juntos: carga los valores en **Vercel → Settings → Environment Variables** o escríbelos en `maison-dao/.env.local` (ese archivo está en `.gitignore` y nunca se sube a GitHub; no los pegues en el chat). Después yo ejecuto `npx vercel --prod`, verifico `/api/health` y pruebo el flujo completo.
 
 Con eso, la tienda queda cobrando en línea, avisándote por WhatsApp/webhook y midiendo cada paso del embudo.
 

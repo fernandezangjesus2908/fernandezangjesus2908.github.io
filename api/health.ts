@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { allowOptions, mpToken, notifyEnv } from './_lib/core';
+import { allowOptions, mpToken, notifyEnv } from './_lib/core.js';
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
   if (allowOptions(req, res, 'GET')) return;

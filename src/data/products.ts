@@ -1,4 +1,4 @@
-import { containerById, figureById, type PresetFigure, type ContainerId, type FigureTypeId, type ColorId } from './figures';
+import { containerById, figureById, type PresetFigure, type ContainerId, type FigureTypeId, type ColorId } from './figures.js';
 
 export type CategoryId = 'flores' | 'navidad';
 
