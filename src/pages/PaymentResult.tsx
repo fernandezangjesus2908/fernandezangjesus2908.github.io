@@ -40,10 +40,10 @@ interface StatusResponse {
   payment?: PaymentInfo;
 }
 
-function readPendingCheckout(): { orderId?: string } | null {
+function readPendingCheckout(): { orderId?: string; mpOrderId?: string } | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.pendingCheckout);
-    return raw ? (JSON.parse(raw) as { orderId?: string }) : null;
+    return raw ? (JSON.parse(raw) as { orderId?: string; mpOrderId?: string }) : null;
   } catch {
     return null;
   }
@@ -83,9 +83,17 @@ export function PaymentResult() {
 
   const pedidoParam = searchParams.get('pedido') || '';
   const externalRefParam = searchParams.get('external_reference') || '';
+  const orderIdParam = searchParams.get('order_id') || '';
   const paymentId = searchParams.get('payment_id') || searchParams.get('collection_id') || '';
-  const pendingRef = useRef<{ orderId?: string } | null>(readPendingCheckout());
+  const pendingRef = useRef<{ orderId?: string; mpOrderId?: string } | null>(readPendingCheckout());
   const orderId = pedidoParam || externalRefParam || pendingRef.current?.orderId || '';
+  // La API de Orders redirige con order_id; si no viene en la URL usamos el guardado al crear el pago.
+  const mpOrderId = orderIdParam || pendingRef.current?.mpOrderId || '';
+  const lookupQuery = mpOrderId
+    ? `order_id=${encodeURIComponent(mpOrderId)}`
+    : paymentId
+      ? `payment_id=${encodeURIComponent(paymentId)}`
+      : '';
 
   const [phase, setPhase] = useState<Phase>('loading');
   const [order, setOrder] = useState<Order | undefined>(undefined);
@@ -112,7 +120,7 @@ export function PaymentResult() {
           trackPurchaseOnce(updated);
           clearPendingCheckout();
         }
-        setLastChecked(new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
+        setLastChecked(new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }));
         setPhase('approved');
       };
 
@@ -122,9 +130,9 @@ export function PaymentResult() {
         return;
       }
 
-      if (!paymentId) {
+      if (!lookupQuery) {
         if (!cancelled) {
-          setLastChecked(new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
+          setLastChecked(new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }));
           if (backStatus === 'pendiente') {
             setDetail('Mercado Pago aún está procesando la operación. Te avisaremos por WhatsApp cuando se confirme.');
             setPhase('pending');
@@ -142,9 +150,7 @@ export function PaymentResult() {
       }
 
       try {
-        const response = await fetch(
-          `${SITE.apiBase}/api/mp/status?payment_id=${encodeURIComponent(paymentId)}`,
-        );
+        const response = await fetch(`${SITE.apiBase}/api/mp/status?${lookupQuery}`);
         let data: StatusResponse | null = null;
         try {
           data = (await response.json()) as StatusResponse;
@@ -155,7 +161,7 @@ export function PaymentResult() {
 
         if (!response.ok || !data?.ok || !data.payment) {
           const notConfigured = response.status === 503 && data?.code === 'mp_not_configured';
-          setLastChecked(new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
+          setLastChecked(new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }));
           if (notConfigured) {
             if (backStatus === 'exito') {
               setDetail(
@@ -180,7 +186,7 @@ export function PaymentResult() {
         setPayment(info);
         const local = (orderId ? getOrder(orderId) : undefined) ?? (info.external_reference ? getOrder(info.external_reference) : undefined);
         if (local) setOrder(local);
-        setLastChecked(new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
+        setLastChecked(new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }));
 
         const referenceMatches =
           !orderId || !info.external_reference || info.external_reference === orderId || info.external_reference === local?.id;
@@ -232,7 +238,7 @@ export function PaymentResult() {
         setPhase('unverified');
       } catch {
         if (cancelled) return;
-        setLastChecked(new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
+        setLastChecked(new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }));
         setDetail('No pudimos conectar con la verificación de pagos. Revisa tu conexión y pulsa «Actualizar estado».');
         setPhase(backStatus === 'exito' ? 'unverified' : backStatus === 'pendiente' ? 'pending' : 'error');
       }
@@ -244,14 +250,14 @@ export function PaymentResult() {
     };
     // Se re-ejecuta al pulsar «Actualizar estado».
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, backStatus, paymentId, pedidoParam, externalRefParam]);
+  }, [attempt, backStatus, paymentId, orderIdParam, pedidoParam, externalRefParam]);
 
   if (!backStatus) return <NotFound />;
 
   const handleWhatsApp = () => {
     const parts = ['Hola Maison Dao, quiero consultar por mi pago.'];
     if (order?.id || orderId) parts.push(`Pedido: ${order?.id || orderId}.`);
-    if (payment?.id || paymentId) parts.push(`Operación: ${payment?.id || paymentId}.`);
+    if (payment?.id || mpOrderId || paymentId) parts.push(`Operación: ${payment?.id || mpOrderId || paymentId}.`);
     track('whatsapp_click', { location: 'payment_result', order_id: order?.id || orderId, status: phase });
     openWhatsApp(parts.join(' '));
   };

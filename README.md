@@ -12,7 +12,7 @@ Tienda online de velas artesanales con **diseñador interactivo de patrones**: l
 - Catálogo con las 6 piezas reales fotografiadas: Ramo Mandarina, Dúo de Rosas, Peonía Coral, Rosa Latte, Trío de Copos y Nacimiento Belén.
 - Diseñador `/diseno`: 6 figuras × 8 colores × 3 recipientes, arrastrar y soltar, giros, duplicar, eliminar, control de capacidad, borrador automático, URL compartible y presets.
 - Patrón de armado `/patron?d=...&pedido=...`: hoja de taller imprimible con piezas, colores, posiciones y orden de montaje.
-- Carrito, checkout con Mercado Pago (Checkout Pro) y alternativa de pedido por WhatsApp.
+- Carrito, checkout con Mercado Pago (Checkout Pro vía **API de Orders**, la vigente) y alternativa de pedido por WhatsApp.
 - API serverless en Vercel (`/api/mp/preference`, `/api/mp/status`, `/api/mp/webhook`, `/api/orders`, `/api/health`) con precios recalculados en el servidor.
 - AdSense listo para activar (3 ubicaciones + `ads.txt` automático), consentimiento de cookies con Consent Mode v2, GA4, GTM y Meta Pixel.
 - **Pensada para México:** precios en pesos mexicanos (MXN), 32 estados, teléfonos +52, envíos y textos legales mexicanos (LFPC/PROFECO y LFPDPPP).

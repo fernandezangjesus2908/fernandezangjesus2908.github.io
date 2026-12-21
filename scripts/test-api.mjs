@@ -62,10 +62,18 @@ const codeCustom = encodePattern('cuadrado', [
   { type: 'nacimiento', color: 'marfil', x: 50, y: 52, rot: 0 },
   { type: 'copo', color: 'marfil', x: 37, y: 61, rot: -7 },
 ]);
-// 3. forged prices are ignored
+// 3. Orders API: forged prices are ignored and payload matches POST /v1/orders
 {
   fetchCalls = [];
-  nextMpResponse = { status: 201, body: { id: 'pref-1', init_point: 'https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id=pref-1', sandbox_init_point: 'https://sandbox.mercadopago.com.mx/x' } };
+  nextMpResponse = {
+    status: 201,
+    body: {
+      id: 'ORD01TEST0000000000000000000001',
+      status: 'created',
+      total_amount: '1982.00',
+      checkout_url: 'https://www.mercadopago.com.mx/checkout/v1/redirect?order_id=ORD01TEST0000000000000000000001',
+    },
+  };
   const res = mockRes();
   await preference(mockReq('POST', { body: {
     orderId: 'MD-ABC123',
@@ -78,22 +86,37 @@ const codeCustom = encodePattern('cuadrado', [
   } }), res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.ok, true);
-  assert.equal(res.body.init_point, 'https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id=pref-1');
+  assert.equal(res.body.api, 'orders');
+  assert.equal(res.body.mp_order_id, 'ORD01TEST0000000000000000000001');
+  assert.equal(res.body.checkout_url, 'https://www.mercadopago.com.mx/checkout/v1/redirect?order_id=ORD01TEST0000000000000000000001');
+  assert.equal(res.body.init_point, res.body.checkout_url);
   assert.equal(res.body.subtotal, 907 + 1075);
   assert.equal(res.body.shipping, 0);
   assert.equal(res.body.total, 1982);
-  const sent = JSON.parse(fetchCalls[0].init.body);
-  assert.equal(sent.items.length, 2);
-  assert.equal(sent.items[0].unit_price, 907);
-  assert.equal(sent.items[1].unit_price, 1075);
-  assert.equal(sent.external_reference, 'MD-ABC123');
-  assert.equal(sent.notification_url, 'https://tienda.ejemplo.mx/api/mp/webhook');
-  assert.equal(sent.back_urls.success, 'https://tienda.ejemplo.mx/pago/exito?pedido=MD-ABC123');
-  assert.equal(sent.payer.name, 'Cliente');
-  assert.equal(sent.payer.surname, 'Prueba');
-  assert.equal(sent.metadata.utm_source, 'instagram');
+  assert.equal(fetchCalls[0].url, 'https://api.mercadopago.com/v1/orders');
+  assert.equal(fetchCalls[0].init.method, 'POST');
   assert.equal(fetchCalls[0].init.headers.Authorization, 'Bearer TEST-token-123');
-  console.log('3. preference server-side pricing OK: total', res.body.total, '| items:', sent.items.map(i => `${i.title} $${i.unit_price}`));
+  assert.ok(fetchCalls[0].init.headers['X-Idempotency-Key'].startsWith('md-MD-ABC123-'));
+  const sent = JSON.parse(fetchCalls[0].init.body);
+  assert.equal(sent.type, 'online');
+  assert.equal(sent.processing_mode, 'manual');
+  assert.equal(sent.capture_mode, 'automatic_async');
+  assert.equal(sent.total_amount, '1982.00');
+  assert.equal(sent.external_reference, 'MD-ABC123');
+  assert.equal(sent.items.length, 2);
+  assert.equal(sent.items[0].unit_price, '907.00');
+  assert.equal(sent.items[1].unit_price, '1075.00');
+  assert.equal(sent.config.online.success_url, 'https://tienda.ejemplo.mx/pago/exito?pedido=MD-ABC123');
+  assert.equal(sent.config.online.failure_url, 'https://tienda.ejemplo.mx/pago/error?pedido=MD-ABC123');
+  assert.equal(sent.config.online.pending_url, 'https://tienda.ejemplo.mx/pago/pendiente?pedido=MD-ABC123');
+  assert.equal(sent.config.online.auto_return, 'approved');
+  assert.equal(sent.config.payment_method.max_installments, 6);
+  assert.equal(sent.config.statement_descriptor, 'MAISON DAO');
+  assert.equal(sent.payer.email, 'prueba@example.com');
+  assert.equal(sent.payer.first_name, 'Cliente');
+  assert.equal(sent.payer.last_name, 'Prueba');
+  assert.equal(sent.notification_url, undefined);
+  console.log('3. Orders API create OK: total', res.body.total, '| items:', sent.items.map(i => `${i.title} $${i.unit_price}`));
 }
 // 4. over-capacity custom design rejected
 {
@@ -109,10 +132,10 @@ const codeCustom = encodePattern('cuadrado', [
   assert.equal(res.body.code, 'invalid_items');
   console.log('4. over-capacity pattern rejected:', res.body.message);
 }
-// 5. shipping rules
+// 5. shipping rules and payer omitted when there is no email
 {
   fetchCalls = [];
-  nextMpResponse = { status: 201, body: { id: 'pref-2', init_point: 'https://mp.test/2' } };
+  nextMpResponse = { status: 201, body: { id: 'ORD01SHIP0000000000000000000001', checkout_url: 'https://mp.test/order-2' } };
   const res = mockRes();
   await preference(mockReq('POST', { body: { orderId: 'MD-SHIP1', items: [{ id: 'ramo-mandarina', kind: 'product', quantity: 1 }], customer: { name: 'Cliente Prueba', delivery: 'despacho' } } }), res);
   assert.equal(res.statusCode, 200);
@@ -120,59 +143,144 @@ const codeCustom = encodePattern('cuadrado', [
   assert.equal(res.body.shipping, 149);
   assert.equal(res.body.total, 1065);
   const sent = JSON.parse(fetchCalls[0].init.body);
-  assert.equal(sent.items.at(-1).id, 'envio-domicilio');
-  assert.equal(sent.items.at(-1).unit_price, 149);
+  assert.equal(sent.items.at(-1).external_code, 'envio-domicilio');
+  assert.equal(sent.items.at(-1).unit_price, '149.00');
+  assert.equal(sent.total_amount, '1065.00');
+  assert.equal(sent.payer, undefined);
   const res2 = mockRes();
   await preference(mockReq('POST', { body: { orderId: 'MD-RET01', items: [{ id: 'ramo-mandarina', kind: 'product', quantity: 1 }], customer: { name: 'Cliente Prueba', delivery: 'retiro' } } }), res2);
   assert.equal(res2.body.shipping, 0);
   assert.equal(res2.body.total, 916);
-  console.log('5. shipping rules OK');
+  console.log('5. shipping rules + payer opcional OK');
 }
-// 6. status endpoint
+// 6. status endpoint: Orders API + legacy Payments API
 {
   fetchCalls = [];
-  nextMpResponse = { status: 200, body: { id: 123456789, status: 'approved', status_detail: 'accredited', external_reference: 'MD-ABC123', transaction_amount: 1982, currency_id: 'MXN', payment_method_id: 'visa', date_approved: '2026-12-20T10:00:00.000-03:00', metadata: { order_id: 'MD-ABC123' }, payer: { email: 'x@y.cl' } } };
+  nextMpResponse = {
+    status: 200,
+    body: {
+      id: 'ORD-ABC123',
+      status: 'processed',
+      status_detail: 'accredited',
+      external_reference: 'MD-ABC123',
+      total_amount: '1982.00',
+      total_paid_amount: '1982.00',
+      currency: 'MXN',
+      transactions: {
+        payments: [
+          { id: 'PAY01TEST', status: 'processed', status_detail: 'accredited', amount: '1982.00', paid_amount: '1982.00', payment_method: { id: 'visa', type: 'credit_card', installments: 1 }, reference: { id: '183961436800' } },
+        ],
+      },
+    },
+  };
   const res = mockRes();
-  await status(mockReq('GET', { query: { payment_id: '123456789' } }), res);
+  await status(mockReq('GET', { query: { order_id: 'ORD-ABC123' } }), res);
   assert.equal(res.statusCode, 200);
+  assert.equal(res.body.api, 'orders');
   assert.equal(res.body.payment.status, 'approved');
   assert.equal(res.body.payment.external_reference, 'MD-ABC123');
+  assert.equal(res.body.payment.transaction_amount, 1982);
+  assert.equal(res.body.payment.payment_method_id, 'visa');
+  assert.equal(res.body.payment.metadata.transaction_id, '183961436800');
+  assert.equal(fetchCalls[0].url, 'https://api.mercadopago.com/v1/orders/ORD-ABC123');
+
+  // Order failed -> rejected
+  fetchCalls = [];
+  nextMpResponse = { status: 200, body: { id: 'ORD-FAIL1', status: 'failed', status_detail: 'rejected_by_issuer', external_reference: 'MD-FAIL1', total_amount: '916.00', currency: 'MXN' } };
+  const failed = mockRes();
+  await status(mockReq('GET', { query: { order_id: 'ORD-FAIL1' } }), failed);
+  assert.equal(failed.body.payment.status, 'rejected');
+  assert.equal(failed.body.payment.status_detail, 'rejected_by_issuer');
+
+  // Pending order
+  nextMpResponse = { status: 200, body: { id: 'ORD-PEND1', status: 'processing', status_detail: 'in_process', external_reference: 'MD-PEND1', total_amount: '916.00', currency: 'MXN' } };
+  const pending = mockRes();
+  await status(mockReq('GET', { query: { order_id: 'ORD-PEND1' } }), pending);
+  assert.equal(pending.body.payment.status, 'pending');
+
+  // invalid order id
   const bad = mockRes();
-  await status(mockReq('GET', { query: { payment_id: 'abc' } }), bad);
+  await status(mockReq('GET', { query: { order_id: 'bad id!' } }), bad);
   assert.equal(bad.statusCode, 400);
-  console.log('6. status endpoint OK');
+
+  // Legacy numeric payment id still works
+  fetchCalls = [];
+  nextMpResponse = { status: 200, body: { id: 123456789, status: 'approved', status_detail: 'accredited', external_reference: 'MD-OLD1', transaction_amount: 916, currency_id: 'MXN', payment_method_id: 'visa', date_approved: '2026-12-20T10:00:00.000-06:00', metadata: { order_id: 'MD-OLD1' } } };
+  const legacy = mockRes();
+  await status(mockReq('GET', { query: { payment_id: '123456789' } }), legacy);
+  assert.equal(legacy.statusCode, 200);
+  assert.equal(legacy.body.api, 'payments');
+  assert.equal(legacy.body.payment.status, 'approved');
+  assert.equal(fetchCalls[0].url, 'https://api.mercadopago.com/v1/payments/123456789');
+  console.log('6. status endpoint OK (orders + legacy payments)');
 }
-// 7. webhook signature and notifications
+// 7. webhook signature and notifications (Order event + legacy payment event)
 {
   process.env.MP_WEBHOOK_SECRET = 'secreto-webhook';
   process.env.ORDER_WEBHOOK_URL = 'https://webhook.test/orders';
   process.env.WHATSAPP_TOKEN = 'wa-token';
   process.env.WHATSAPP_PHONE_NUMBER_ID = '99999';
   process.env.WHATSAPP_OWNER_NUMBER = '525500000000';
-  fetchCalls = [];
-  nextMpResponse = { status: 200, body: { id: 555, status: 'approved', external_reference: 'MD-WH01', transaction_amount: 1065, currency_id: 'MXN', payment_method_id: 'visa' } };
-  const dataId = '555';
   const ts = '1766200000';
   const reqId = 'req-abc-123';
-  const manifest = `id:${dataId};request-id:${reqId};ts:${ts};`;
-  const v1 = crypto.createHmac('sha256', 'secreto-webhook').update(manifest).digest('hex');
-  const badRes = mockRes();
-  await webhook(mockReq('POST', { query: { type: 'payment', 'data.id': dataId }, body: { type: 'payment', data: { id: dataId } }, headers: { 'x-signature': `ts=${ts},v1=deadbeef`, 'x-request-id': reqId } }), badRes);
-  assert.equal(badRes.statusCode, 401);
-  const res = mockRes();
-  await webhook(mockReq('POST', { query: { type: 'payment', 'data.id': dataId }, body: { type: 'payment', data: { id: dataId } }, headers: { 'x-signature': `ts=${ts},v1=${v1}`, 'x-request-id': reqId } }), res);
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.ok, true);
-  assert.equal(res.body.status, 'approved');
-  const urls = fetchCalls.map((c) => c.url);
-  assert.ok(urls.some((u) => u.includes('api.mercadopago.com/v1/payments/555')));
-  assert.ok(urls.some((u) => u.includes('webhook.test/orders')));
-  assert.ok(urls.some((u) => u.includes('graph.facebook.com/v21.0/99999/messages')));
-  const waCall = fetchCalls.find((c) => c.url.includes('graph.facebook.com'));
-  const waBody = JSON.parse(waCall.init.body);
-  assert.equal(waBody.to, '525500000000');
-  assert.ok(waBody.text.body.includes('MD-WH01'));
-  console.log('7. webhook signature + notifications OK');
+  const sign = (dataId) => {
+    const normalized = /^[a-zA-Z0-9]+$/.test(dataId) ? dataId.toLowerCase() : dataId;
+    const manifest = `id:${normalized};request-id:${reqId};ts:${ts};`;
+    return `ts=${ts},v1=${crypto.createHmac('sha256', 'secreto-webhook').update(manifest).digest('hex')}`;
+  };
+
+  // 7a. Order event (Orders API)
+  fetchCalls = [];
+  nextMpResponse = {
+    status: 200,
+    body: {
+      id: 'ORD01JYH1Z1YJN4HZ8J3Q0RB3YP6D',
+      status: 'processed',
+      status_detail: 'accredited',
+      external_reference: 'MD-WH02',
+      total_amount: '1065.00',
+      total_paid_amount: '1065.00',
+      currency: 'MXN',
+      capture_mode: 'automatic_async',
+      transactions: { payments: [{ id: 'PAY01', status: 'processed', status_detail: 'accredited', amount: '1065.00', paid_amount: '1065.00', payment_method: { id: 'master', type: 'credit_card', installments: 1 }, reference: { id: '183961436800' } }] },
+    },
+  };
+  const orderId = 'ORD01JYH1Z1YJN4HZ8J3Q0RB3YP6D';
+  const badOrderRes = mockRes();
+  await webhook(mockReq('POST', { query: { type: 'order', 'data.id': orderId }, body: { type: 'order', data: { id: orderId } }, headers: { 'x-signature': `ts=${ts},v1=deadbeef`, 'x-request-id': reqId } }), badOrderRes);
+  assert.equal(badOrderRes.statusCode, 401);
+  const orderRes = mockRes();
+  await webhook(mockReq('POST', { query: { type: 'order', 'data.id': orderId }, body: { action: 'order.processed', type: 'order', data: { id: orderId } }, headers: { 'x-signature': sign(orderId), 'x-request-id': reqId } }), orderRes);
+  assert.equal(orderRes.statusCode, 200);
+  assert.equal(orderRes.body.ok, true);
+  assert.equal(orderRes.body.api, 'orders');
+  assert.equal(orderRes.body.status, 'approved');
+  assert.equal(orderRes.body.order_status, 'processed');
+  const orderUrls = fetchCalls.map((c) => c.url);
+  assert.ok(orderUrls.some((u) => u.includes(`api.mercadopago.com/v1/orders/${orderId}`)));
+  assert.ok(orderUrls.some((u) => u.includes('webhook.test/orders')));
+  assert.ok(orderUrls.some((u) => u.includes('graph.facebook.com/v21.0/99999/messages')));
+  const forwarded = fetchCalls.filter((c) => c.url.includes('webhook.test/orders')).map((c) => JSON.parse(c.init.body));
+  assert.deepEqual(forwarded.map((f) => f.event), ['payment.updated', 'payment.approved']);
+  assert.equal(forwarded[1].order.id, orderId);
+  assert.equal(forwarded[1].payment.status, 'approved');
+  assert.equal(forwarded[1].metadata.order_id, 'MD-WH02');
+  const orderWa = JSON.parse(fetchCalls.find((c) => c.url.includes('graph.facebook.com')).init.body);
+  assert.equal(orderWa.to, '525500000000');
+  assert.ok(orderWa.text.body.includes('MD-WH02'));
+  assert.ok(orderWa.text.body.includes('$1,065.00'));
+
+  // 7b. Legacy payment event still supported
+  fetchCalls = [];
+  nextMpResponse = { status: 200, body: { id: 555, status: 'approved', external_reference: 'MD-WH01', transaction_amount: 1065, currency_id: 'MXN', payment_method_id: 'visa' } };
+  const paymentRes = mockRes();
+  await webhook(mockReq('POST', { query: { type: 'payment', 'data.id': '555' }, body: { type: 'payment', data: { id: '555' } }, headers: { 'x-signature': sign('555'), 'x-request-id': reqId } }), paymentRes);
+  assert.equal(paymentRes.statusCode, 200);
+  assert.equal(paymentRes.body.ok, true);
+  assert.equal(paymentRes.body.api, 'payments');
+  assert.equal(paymentRes.body.status, 'approved');
+  assert.ok(fetchCalls.some((c) => c.url.includes('api.mercadopago.com/v1/payments/555')));
+  console.log('7. webhook signature + notifications OK (order + legacy payment)');
 }
 // 8. orders + health
 {

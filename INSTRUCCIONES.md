@@ -54,13 +54,13 @@ Guía para usar, publicar, conectar y mantener tu tienda de velas artesanales co
 - **Patrón para el taller `/patron?d=...&pedido=...`**: hoja imprimible con vista del arreglo, recipiente, piezas agrupadas, orden de montaje (posición, rotación y capa) y checklist de entrega. Se genera automáticamente al agregar un diseño personalizado o un pedido por WhatsApp.
 - **Compra**:
   - Carrito persistente con cantidades y envío gratis desde $1,299.00 MXN (envío $149.00 MXN; retiro coordinado sin costo).
-  - Checkout con validación, Mercado Pago (Checkout Pro) y pedido por WhatsApp con mensaje prellenado.
+  - Checkout con validación, Mercado Pago (Checkout Pro con la nueva **API de Orders**) y pedido por WhatsApp con mensaje prellenado.
   - Si Mercado Pago no está configurado o falla, el pedido se guarda y continúa por WhatsApp (o muestra la vista previa del mensaje en modo demo).
   - Páginas de confirmación `/pedido/:id` y resultado de pago `/pago/exito | pendiente | error`.
 - **Backend serverless para Vercel**:
-  - `POST /api/mp/preference`: crea la preferencia de pago recalculando **todos los precios en el servidor** (no confía en el precio del navegador), valida el patrón y su capacidad.
-  - `GET /api/mp/status?payment_id=...`: verifica el pago real contra Mercado Pago.
-  - `POST /api/mp/webhook`: valida la firma `x-signature` (HMAC SHA-256), consulta el pago y notifica al taller.
+  - `POST /api/mp/preference`: crea la **orden de pago** en la nueva API de Orders de Mercado Pago (`POST /v1/orders`) recalculando **todos los precios en el servidor** (no confía en el precio del navegador), valida el patrón y su capacidad. Conserva la ruta `/api/mp/preference` por compatibilidad, aunque internamente usa Orders API.
+  - `GET /api/mp/status?order_id=...`: consulta la orden real en Mercado Pago (`GET /v1/orders/{id}`); también acepta `?payment_id=...` numérico para integraciones legacy.
+  - `POST /api/mp/webhook`: valida la firma `x-signature` (HMAC SHA-256), consulta la orden (evento `order` de Orders API) o el pago legacy (evento `payment`) y notifica al taller.
   - `POST /api/orders`: registra/reenvía pedidos por webhook opcional (`ORDER_WEBHOOK_URL`) y/o aviso por WhatsApp Cloud API.
   - `GET /api/health`: dice qué integraciones están activas sin exponer secretos.
 - **Publicidad Google AdSense**: 3 ubicaciones listas (portada, colección y artículo), `ads.txt` automático, metadato de verificación y consentimiento previo. **Aún no hay anuncios reales** porque falta tu ID de editor y la aprobación de Google.
@@ -113,7 +113,7 @@ maison-dao/
 │   └── styles.css              Sistema visual completo y responsive
 ├── api/
 │   ├── _lib/core.ts            Validación de precios, firma MP, notificaciones
-│   ├── mp/preference.ts        Crear pago de Mercado Pago
+│   ├── mp/preference.ts        Crear orden de pago (Orders API)
 │   ├── mp/status.ts            Consultar pago
 │   ├── mp/webhook.ts           Notificaciones de Mercado Pago
 │   ├── orders.ts               Registro/reenvío de pedidos
@@ -152,7 +152,7 @@ npm run test:e2e     # 5 pruebas de navegador
 
 Notas:
 
-- `npm run dev` no ejecuta las funciones `/api`. En desarrollo, al pulsar “Pagar con Mercado Pago” el sistema intenta crear la preferencia, recibe error y **cae automáticamente al flujo de WhatsApp** (mostrando el aviso correspondiente en modo demo). Para probar la API localmente usa `npx vercel dev` (requiere sesión de Vercel) o publica en Vercel.
+- `npm run dev` no ejecuta las funciones `/api`. En desarrollo, al pulsar “Pagar con Mercado Pago” el sistema intenta crear la orden de pago, recibe error y **cae automáticamente al flujo de WhatsApp** (mostrando el aviso correspondiente en modo demo). Para probar la API localmente usa `npx vercel dev` (requiere sesión de Vercel) o publica en Vercel.
 - Las pruebas automáticas usan datos ficticios (`Cliente Prueba`, `Calle de Prueba 000, Col. Ejemplo, C.P. 00000`, teléfono `+52 00 0000 0000`) y no contienen direcciones ni teléfonos reales.
 - La tienda usa `BrowserRouter`; en desarrollo y Vercel las rutas como `/tienda` funcionan directo. En GitHub Pages se generan carpetas estáticas para las rutas públicas y `404.html` para el resto.
 
@@ -285,17 +285,17 @@ La URL https://fernandezangjesus2908.github.io/ también está activa y se actua
 
 ## 6. Conectar Mercado Pago
 
-La integración implementada es **Checkout Pro**: la persona paga en el entorno seguro de Mercado Pago (tarjetas de crédito/débito y hasta 6 cuotas según disponibilidad) y vuelve a tu sitio. Los datos de tarjeta nunca pasan por tu servidor.
+La integración implementada es **Checkout Pro con la nueva API de Orders** de Mercado Pago (la API de Preferences quedó como legacy y será descontinuada). La persona paga en el entorno seguro de Mercado Pago (tarjetas de crédito/débito y meses sin intereses según disponibilidad) y vuelve a tu sitio. Los datos de tarjeta nunca pasan por tu servidor.
 
 ### 6.1 Cómo funciona el flujo
 
 1. En `/checkout`, la persona completa sus datos y pulsa **Pagar con Mercado Pago**.
 2. El navegador envía el pedido a `POST /api/mp/preference` (en Vercel).
-3. El servidor recalcula precios desde el catálogo y el patrón, suma el envío y crea la preferencia en Mercado Pago con `MP_ACCESS_TOKEN`.
-4. Mercado Pago devuelve `init_point`; el navegador redirige allí.
-5. Tras pagar, Mercado Pago vuelve a `/pago/exito`, `/pago/pendiente` o `/pago/error` con el `payment_id`.
-6. La página consulta `GET /api/mp/status?payment_id=...`, confirma el pago real y marca el pedido como pagado. El evento `purchase` se envía una sola vez.
-7. En paralelo, Mercado Pago llama a `POST /api/mp/webhook`; el servidor valida la firma, consulta el pago y, si está aprobado, reenvía el aviso a `ORDER_WEBHOOK_URL` y/o a tu WhatsApp Cloud API.
+3. El servidor recalcula precios desde el catálogo y el patrón, suma el envío y crea una **Order** en `POST https://api.mercadopago.com/v1/orders` con `MP_ACCESS_TOKEN` y `X-Idempotency-Key` (tipo `online`, procesamiento `manual`, `capture_mode: automatic_async`).
+4. Mercado Pago devuelve `checkout_url` (y el `id` de la orden, por ejemplo `ORD01...`); el navegador redirige allí. La tienda guarda ese ID en `md_pending_checkout_v1`.
+5. Tras pagar, Mercado Pago vuelve a `/pago/exito`, `/pago/pendiente` o `/pago/error` según `config.online.success_url`, `failure_url` y `pending_url` (cada una lleva `?pedido=MD-...`; Mercado Pago puede añadir `order_id`).
+6. La página consulta `GET /api/mp/status?order_id=...` (usa el `order_id` de la URL o el guardado al crear el pago), confirma el estado real de la orden (`processed` + `accredited` = pagado) y marca el pedido como pagado. El evento `purchase` se envía una sola vez.
+7. En paralelo, Mercado Pago llama a `POST /api/mp/webhook` con el evento **Order (Mercado Pago)**; el servidor valida la firma, consulta la orden y, si está aprobada, reenvía el aviso a `ORDER_WEBHOOK_URL` y/o a tu WhatsApp Cloud API. El webhook también acepta el evento legacy `payment`.
 
 ### 6.2 Crear la aplicación y obtener el Access Token
 
@@ -303,8 +303,9 @@ La integración implementada es **Checkout Pro**: la persona paga en el entorno 
 2. Ve al **Panel de desarrolladores**: https://www.mercadopago.com.mx/developers/panel/app (o “Tus aplicaciones”).
 3. Crea una aplicación nueva:
    - Nombre: `Maison Dao Tienda`
-   - Producto: **Checkout Pro** / **Pagos online**
-   - Modelo de integración: **Checkout Pro**
+   - Solución para integrar: **Checkout Pro**
+   - **Tipo de API: `API de Orders`** (la opción recomendada). **No elijas `API de Preferences`**: Mercado Pago muestra ahí el aviso “Esta API será descontinuada pronto”.
+   - Acepta la autorización de datos y pulsa **Crear aplicación**.
 4. Dentro de la aplicación, entra a **Credenciales de producción**.
    - Copia el **Access Token** (empieza con `APP_USR-...`). No uses la Public Key ni el Access Token de prueba para producción.
    - Si la cuenta es nueva, Mercado Pago puede pedirte primero completar datos fiscales para habilitar producción. Puedes probar mientras tanto con **Credenciales de prueba** y usuarios de prueba (6.5).
@@ -317,18 +318,18 @@ La integración implementada es **Checkout Pro**: la persona paga en el entorno 
 
 ### 6.3 Configurar el webhook y la firma secreta
 
-1. En el panel de tu aplicación de Mercado Pago entra a **Webhooks → Configuración** (o **Notificaciones**).
+1. En el panel de tu aplicación de Mercado Pago entra a **Webhooks / Configuración de Webhooks** (o **Notificaciones**).
 2. En **URL de notificación** escribe exactamente:
    ```text
    https://TU-DOMINIO/api/mp/webhook
    ```
    (con `https://` y sin barra final; si aún no tienes dominio propio usa tu URL de producción de Vercel).
-3. Marca el evento **Pagos** (`payment`). No necesitas marcar otros eventos; el código ignora los que no sean de pago.
+3. Marca el evento **Order (Mercado Pago)** (topic `order` / `orders_v2`). Es el evento de la API de Orders. Si también quieres compatibilidad con la API antigua, puedes marcar **Pagos** (`payment`); el código soporta ambos.
 4. Genera/copia la **firma secreta** que muestra Mercado Pago en esa misma pantalla.
 5. En Vercel crea la variable secreta `MP_WEBHOOK_SECRET` con esa firma y haz **Redeploy**.
 6. Verifica `https://TU-DOMINIO/api/health`: `mercadoPago` y `mpWebhookSecret` deben aparecer en `true`.
 
-> Sin `MP_WEBHOOK_SECRET`, el webhook responde `503 webhook_secret_not_configured` y no envía avisos. Aun así, la página `/pago/exito` puede verificar el pago directamente con `/api/mp/status` si Mercado Pago agrega `payment_id` a la URL de retorno. Configura siempre la firma secreta para tener respaldo cuando la persona cierra el navegador antes de volver.
+> Sin `MP_WEBHOOK_SECRET`, el webhook responde `503 webhook_secret_not_configured` y no envía avisos. Aun así, la página `/pago/exito` puede verificar el pago directamente con `/api/mp/status?order_id=...` usando el ID de orden guardado al crear el pago. Configura siempre la firma secreta para tener respaldo cuando la persona cierra el navegador antes de volver.
 
 ### 6.4 Dónde llega el dinero y cómo retirarlo
 
@@ -342,7 +343,7 @@ La integración implementada es **Checkout Pro**: la persona paga en el entorno 
 2. Usa temporalmente las **credenciales de prueba** (`TEST-...`) como `MP_ACCESS_TOKEN` en un entorno de Preview de Vercel, o prueba en producción con un monto bajo y reembolsando.
 3. Inicia sesión en una ventana de incógnito con el usuario **comprador** de prueba; compra en tu sitio y paga con las tarjetas de prueba que Mercado Pago muestra en su documentación (por ejemplo, Mastercard `5031 7557 3453 0604`, CVV `123`, vencimiento futuro, nombre `APRO` para aprobar; `OTHE` para rechazar).
 4. Comprueba:
-   - Que vuelves a `/pago/exito?pedido=...&payment_id=...` y ves “¡Pago aprobado!”.
+   - Que vuelves a `/pago/exito?pedido=...&order_id=ORD...` y ves “¡Pago aprobado!”.
    - Que `/pedido/MD-...` muestra el pedido como **Pago aprobado**.
    - Si configuraste `ORDER_WEBHOOK_URL`, que llega el evento `payment.approved`.
    - En el panel de Mercado Pago, que el pago aparece aprobado.
@@ -361,7 +362,7 @@ Puedes desactivar Mercado Pago en el sitio con `VITE_MP_ENABLED=false`. En ese c
 Es la forma más simple y la que usa el sitio para los botones “Pedir por WhatsApp”, “Hablemos por WhatsApp” y el checkout.
 
 1. Instala **WhatsApp Business** (gratis en Android/iOS) en el teléfono del taller o usa WhatsApp Business Platform si ya la tienes.
-2. Registra tu número de empresa (puede ser un número chileno; si ya usas WhatsApp normal en ese número, migra la cuenta a WhatsApp Business).
+2. Registra tu número de empresa (puede ser un número mexicano; si ya usas WhatsApp normal en ese número, migra la cuenta a WhatsApp Business).
 3. Completa el perfil comercial: nombre **Maison Dao**, descripción, dirección, horario, correo, sitio web y catálogo (opcional).
 4. Configura respuestas rápidas y etiquetas útiles: “Pedido nuevo”, “Pago pendiente”, “Para despachar”, “Enviado”, “Personalizado”.
 5. Copia tu número en formato internacional, **solo dígitos**: México = `52` + los 10 dígitos de tu número. Ejemplo: `525500000000` (placeholder; usa tu número real).
@@ -394,8 +395,8 @@ El servidor puede avisarte automáticamente cuando entra un pedido por WhatsApp 
 Configura un webhook en **Make, Zapier, n8n, Google Apps Script, Discord, Telegram o tu propio servidor** y pega la URL en `ORDER_WEBHOOK_URL`. El servidor enviará:
 
 - `order.created`: cada pedido por WhatsApp (y también queda respaldo en hoja de cálculo o correo si lo conectas).
-- `payment.updated`: cada cambio de pago verificado por el webhook de Mercado Pago.
-- `payment.approved`: pago aprobado, con el mensaje de resumen.
+- `payment.updated`: cada cambio de la orden/pago verificado por el webhook de Mercado Pago (evento `order` de Orders API o `payment` legacy).
+- `payment.approved`: pago aprobado, con el mensaje de resumen. Incluye tanto `payment` (normalizado) como `order` (datos de la orden de Mercado Pago).
 
 Ejemplo de cuerpo para `payment.approved`:
 
@@ -404,16 +405,35 @@ Ejemplo de cuerpo para `payment.approved`:
   "event": "payment.approved",
   "sentAt": "2026-12-20T15:04:05.000Z",
   "payment": {
-    "id": 123456789,
+    "id": "ORD01JYH1Z1YJN4HZ8J3Q0RB3YP6D",
     "status": "approved",
     "status_detail": "accredited",
     "external_reference": "MD-ABC123",
     "transaction_amount": 1065,
     "currency_id": "MXN",
-    "payment_method_id": "visa",
-    "date_approved": "2026-12-20T15:03:50.000-03:00"
+    "payment_method_id": "master",
+    "date_approved": "2026-12-20T15:03:50.000Z",
+    "metadata": {
+      "order_id": "MD-ABC123",
+      "mp_order_id": "ORD01JYH1Z1YJN4HZ8J3Q0RB3YP6D",
+      "transaction_id": "PAY01..."
+    }
   },
-  "metadata": { "order_id": "MD-ABC123", "channel": "web" },
+  "order": {
+    "id": "ORD01JYH1Z1YJN4HZ8J3Q0RB3YP6D",
+    "status": "processed",
+    "status_detail": "accredited",
+    "external_reference": "MD-ABC123",
+    "total_amount": "1065.00",
+    "total_paid_amount": "1065.00",
+    "currency": "MXN",
+    "payment_method_id": "master"
+  },
+  "metadata": {
+    "order_id": "MD-ABC123",
+    "mp_order_id": "ORD01JYH1Z1YJN4HZ8J3Q0RB3YP6D",
+    "transaction_id": "PAY01..."
+  },
   "message": "💰 Nuevo pago aprobado en Maison Dao ..."
 }
 ```
@@ -560,7 +580,7 @@ Si prefieres gestionar etiquetas desde GTM, define `VITE_GTM_ID=GTM-XXXXXXX`. El
 ### 9.5 Atribución de campañas
 
 - Al entrar con parámetros `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `gclid` o `fbclid`, se guardan en `localStorage` (`md_attribution_v1`) junto con la página de aterrizaje, el referidor y la fecha de primera visita.
-- Esa atribución viaja en el pedido guardado, en el mensaje de WhatsApp, en el payload de `POST /api/orders` y en los `metadata` de la preferencia de Mercado Pago (`utm_source`, `utm_medium`, `utm_campaign`, `gclid`, `fbclid`), para que puedas cruzarla en el panel de Mercado Pago o en tu webhook.
+- Esa atribución viaja en el pedido guardado, en el mensaje de WhatsApp y en el payload de `POST /api/orders` / `ORDER_WEBHOOK_URL`, para que puedas cruzarla en tu hoja de cálculo, CRM o automatización.
 - Para Google Ads: vinculación GA4 ↔ Google Ads e importar `purchase`, `begin_checkout` y `order_whatsapp` como conversiones. Para campañas con `gclid` y tráfico europeo, revisa también el consentimiento de publicidad.
 
 ### 9.6 Herramientas de diagnóstico
@@ -593,7 +613,7 @@ Si prefieres gestionar etiquetas desde GTM, define `VITE_GTM_ID=GTM-XXXXXXX`. El
 - El botón **Imprimir patrón** abre la impresión del navegador con estilos especiales (oculta menús, footer y botones). Sirve para imprimir o guardar como PDF.
 - Al agregar un diseño al carrito o generar un pedido por WhatsApp, el mensaje incluye el enlace al patrón con el número de pedido; desde `/pedido/:id` también aparece el enlace **Ver hoja de taller de este diseño**.
 - El código del patrón contiene solo recipiente, tipo/color/posición/rotación de las figuras (sin datos personales). Es público para quien tenga el enlace, pero no revela información sensible.
-- El servidor valida el patrón al crear el pago: si el código está corrupto, no tiene figuras o supera la capacidad del recipiente, rechaza la preferencia con error 400.
+- El servidor valida el patrón al crear la orden de pago: si el código está corrupto, no tiene figuras o supera la capacidad del recipiente, rechaza la orden con error 400.
 - **Importante:** el código no es una firma criptográfica; un usuario técnicamente podría alterar colores/posiciones dentro de la capacidad permitida. Los **precios siempre se recalculan en el servidor** desde el catálogo, así que no se puede manipular el monto pagado.
 
 ### 10.3 Presets y catálogo
@@ -654,7 +674,7 @@ Si el proyecto está importado en Vercel, el push redeploya solo; si usas GitHub
 - [ ] `VITE_DEMO_MODE=false` en Vercel y ya no aparece la franja “Vista demo”.
 - [ ] `VITE_WHATSAPP_NUMBER` tiene tu número real y probaste los botones desde un celular.
 - [ ] `MP_ACCESS_TOKEN` es de **producción** y probaste una compra real (o de usuario de prueba) de punta a punta.
-- [ ] `MP_WEBHOOK_SECRET` está configurado y el webhook de Mercado Pago apunta a `https://TU-DOMINIO/api/mp/webhook` con el evento **Pagos**.
+- [ ] `MP_WEBHOOK_SECRET` está configurado y el webhook de Mercado Pago apunta a `https://TU-DOMINIO/api/mp/webhook` con el evento **Order (Mercado Pago)** (y `Pagos` si usas la API legacy).
 - [ ] `ORDER_WEBHOOK_URL` (Make/Zapier/Sheets/n8n) está configurado y llegan los eventos `order.created` y `payment.approved`.
 - [ ] `VITE_GA4_ID` está activo; aceptaste cookies y ves tu visita y los eventos en GA4 DebugView.
 - [ ] Marcaste tus conversiones en GA4 (`purchase`, `begin_checkout`, `order_whatsapp`, `whatsapp_click`).
@@ -674,7 +694,7 @@ Si el proyecto está importado en Vercel, el push redeploya solo; si usas GitHub
 | El checkout muestra “Mercado Pago aún no está conectado” y salta a WhatsApp | Falta `MP_ACCESS_TOKEN` en el servidor, estás en GitHub Pages (sin `/api`) o no redeployaste. | Publica en Vercel, agrega `MP_ACCESS_TOKEN` y haz Redeploy. Revisa `/api/health`. |
 | Mercado Pago responde `invalid_signature` (401) en el webhook | `MP_WEBHOOK_SECRET` no coincide con la firma secreta del panel de Mercado Pago, o la URL configurada no es la correcta. | Copia de nuevo la firma secreta desde Webhooks, actualiza `MP_WEBHOOK_SECRET`, verifica la URL exacta `https://TU-DOMINIO/api/mp/webhook` y redeploya. |
 | El webhook responde `503 webhook_secret_not_configured` | Falta `MP_WEBHOOK_SECRET`. | Agrégalo en Vercel y redeploya. |
-| El pago se aprueba pero el pedido sigue “pendiente” | La página de éxito no pudo consultar `/api/mp/status` (sin backend o error de red) o el `payment_id` no venía en la URL. | Usa Vercel, configura `PUBLIC_SITE_URL` y verifica `https://TU-DOMINIO/api/health`. El webhook y el correo de Mercado Pago siguen siendo el respaldo; puedes revisar el pago en el panel de MP. |
+| El pago se aprueba pero el pedido sigue “pendiente” | La página de éxito no pudo consultar `/api/mp/status` (sin backend o error de red) o no tenía el `order_id` ni el ID guardado en `md_pending_checkout_v1`. | Usa Vercel, configura `PUBLIC_SITE_URL` y verifica `https://TU-DOMINIO/api/health`. El webhook (evento **Order**) y el panel de Mercado Pago siguen siendo el respaldo. |
 | Los botones de WhatsApp muestran un aviso con el mensaje en vez de abrir WhatsApp | `VITE_WHATSAPP_NUMBER` sigue en `525500000000` o no tiene formato internacional de solo dígitos. | Define tu número real (ej. `525512345678` con tus propios dígitos) y redeploya. |
 | Los anuncios no aparecen | Falta `VITE_ADSENSE_CLIENT`, el sitio no fue aprobado, la persona no aceptó cookies publicitarias o estás en desarrollo. | Revisa la sección 8, acepta “Aceptar todo” en el banner y comprueba la pestaña Red. Para ver marcadores en desarrollo usa `VITE_ADS_PREVIEW=true`. |
 | `ads.txt` da 404 | `VITE_ADSENSE_CLIENT` está vacío al compilar. | Agrégalo en Vercel y redeploya; el archivo se genera en el build. |

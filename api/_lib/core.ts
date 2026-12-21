@@ -173,7 +173,7 @@ export function computeShipping(subtotal: number, delivery: string | undefined):
 }
 
 export interface MpPayment {
-  id: number;
+  id: number | string;
   status: string;
   status_detail?: string;
   external_reference?: string;
@@ -183,6 +183,90 @@ export interface MpPayment {
   date_approved?: string | null;
   metadata?: Record<string, unknown>;
   payer?: { email?: string };
+}
+
+/** Order de la nueva API de Orders de Mercado Pago (Checkout Pro). */
+export interface MpOrderPayment {
+  id?: string;
+  amount?: string;
+  paid_amount?: string;
+  status?: string;
+  status_detail?: string;
+  payment_method?: { id?: string; type?: string; installments?: number };
+  reference?: { id?: string };
+}
+
+export interface MpOrder {
+  id: string;
+  type?: string;
+  processing_mode?: string;
+  status?: string;
+  status_detail?: string;
+  external_reference?: string | null;
+  total_amount?: string | number;
+  total_paid_amount?: string | number;
+  currency?: string;
+  capture_mode?: string;
+  checkout_url?: string;
+  created_date?: string;
+  last_updated_date?: string;
+  transactions?: { payments?: MpOrderPayment[] };
+  payer?: { email?: string };
+  message?: string;
+  error?: string;
+  errors?: Array<{ message?: string; description?: string; details?: string }>;
+}
+
+export type NormalizedMpStatus = 'approved' | 'pending' | 'rejected' | 'cancelled' | 'refunded' | 'charged_back';
+
+/**
+ * Traduce los estados de una Order (orders_v2) a los estados clásicos que usa la tienda.
+ * - processed → aprobado (aunque el detalle sea partially_refunded, la orden fue pagada).
+ * - failed → rechazado; canceled/expired → cancelado; created/processing/action_required → pendiente.
+ */
+export function normalizeOrderStatus(order: MpOrder): NormalizedMpStatus {
+  const status = String(order.status || '').toLowerCase();
+  const detail = String(order.status_detail || '').toLowerCase();
+  if (status === 'processed') return 'approved';
+  if (status === 'failed') return 'rejected';
+  if (status === 'canceled' || status === 'cancelled' || status === 'expired') return 'cancelled';
+  if (status === 'refunded' || detail === 'refunded') return 'refunded';
+  if (status === 'charged_back') return 'charged_back';
+  return 'pending';
+}
+
+/** Convierte una Order en el objeto tipo "payment" que consumen la web y los webhooks. */
+export function normalizeOrder(order: MpOrder): MpPayment {
+  const payments = order.transactions?.payments || [];
+  const mainPayment =
+    payments.find((p) => ['processed', 'approved'].includes(String(p.status || '').toLowerCase())) || payments[0];
+  const status = normalizeOrderStatus(order);
+  const amount = Number(order.total_paid_amount ?? order.total_amount ?? mainPayment?.paid_amount ?? 0);
+  return {
+    id: order.id,
+    status,
+    status_detail: order.status_detail || mainPayment?.status_detail,
+    external_reference: order.external_reference || undefined,
+    transaction_amount: Number.isFinite(amount) ? amount : 0,
+    currency_id: order.currency || currency(),
+    payment_method_id: mainPayment?.payment_method?.id || 'mercadopago',
+    date_approved: status === 'approved' ? order.last_updated_date || order.created_date || null : null,
+    metadata: {
+      order_id: order.external_reference || undefined,
+      mp_order_id: order.id,
+      mp_order_status: order.status || undefined,
+      transaction_id: mainPayment?.reference?.id || mainPayment?.id || undefined,
+    },
+  };
+}
+
+export function mpErrorMessage(
+  data: { message?: string; error?: string; errors?: Array<{ message?: string; description?: string; details?: string }> } | null | undefined,
+  fallback: string,
+): string {
+  if (!data) return fallback;
+  const first = data.errors?.[0];
+  return data.message || data.error || first?.description || first?.message || first?.details || fallback;
 }
 
 export async function mpFetch<T>(path: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; data: T }> {

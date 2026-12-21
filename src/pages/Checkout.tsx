@@ -145,16 +145,19 @@ const INITIAL_FORM: CustomerInfo = {
 
 type PreferenceResponse = {
   ok?: boolean;
+  api?: string;
   init_point?: string;
+  checkout_url?: string;
   sandbox_init_point?: string;
   preference_id?: string;
   preferenceId?: string;
+  mp_order_id?: string;
   code?: string;
   message?: string;
 };
 
 async function createMercadoPagoPreference(order: Order): Promise<
-  { ok: true; initPoint: string; preferenceId?: string } | { ok: false; code: string; message: string }
+  { ok: true; initPoint: string; mpOrderId?: string } | { ok: false; code: string; message: string }
 > {
   try {
     const response = await fetch(`${SITE.apiBase}/api/mp/preference`, {
@@ -168,9 +171,10 @@ async function createMercadoPagoPreference(order: Order): Promise<
     } catch {
       data = null;
     }
-    const initPoint = data?.init_point || data?.sandbox_init_point;
+    // La API de Orders devuelve checkout_url; se acepta init_point por compatibilidad.
+    const initPoint = data?.checkout_url || data?.init_point || data?.sandbox_init_point;
     if (response.ok && data?.ok && initPoint) {
-      return { ok: true, initPoint, preferenceId: data.preference_id || data.preferenceId };
+      return { ok: true, initPoint, mpOrderId: data.mp_order_id || data.preference_id || data.preferenceId };
     }
     return {
       ok: false,
@@ -420,7 +424,7 @@ export function Checkout() {
         try {
           localStorage.setItem(
             STORAGE_KEYS.pendingCheckout,
-            JSON.stringify({ orderId: order.id, preferenceId: result.preferenceId, at: Date.now() }),
+            JSON.stringify({ orderId: order.id, mpOrderId: result.mpOrderId, at: Date.now() }),
           );
         } catch {
           /* sin almacenamiento: el pedido ya está guardado */
