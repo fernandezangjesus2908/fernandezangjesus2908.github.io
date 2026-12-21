@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Flame, Menu, MessageCircle, ShoppingBag, X } from 'lucide-react';
-import { IS_DEMO, WHATSAPP } from '../config';
+import { IS_DEMO, SITE, WHATSAPP } from '../config';
+import { formatPrice } from '../lib/format';
 import { useStore } from '../context/StoreContext';
 import { track } from '../lib/analytics';
 import { openWhatsApp } from '../lib/whatsapp';
@@ -53,7 +54,7 @@ export function Header() {
     <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="announce">
         <div className="container announce__inner">
-          <span>Despacho gratis desde $35.000 · Hecho a mano en Chile</span>
+          <span>Despacho gratis desde {formatPrice(SITE.freeShippingThreshold)} · Hecho a mano en México</span>
           {IS_DEMO && <span className="announce__demo">Vista demo</span>}
         </div>
       </div>

@@ -56,7 +56,7 @@ delete process.env.MP_ACCESS_TOKEN;
   console.log('2. no token 503 OK');
 }
 process.env.MP_ACCESS_TOKEN = 'TEST-token-123';
-process.env.PUBLIC_SITE_URL = 'https://tienda.ejemplo.cl';
+process.env.PUBLIC_SITE_URL = 'https://tienda.ejemplo.mx';
 
 const codeCustom = encodePattern('cuadrado', [
   { type: 'nacimiento', color: 'marfil', x: 50, y: 52, rot: 0 },
@@ -65,7 +65,7 @@ const codeCustom = encodePattern('cuadrado', [
 // 3. forged prices are ignored
 {
   fetchCalls = [];
-  nextMpResponse = { status: 201, body: { id: 'pref-1', init_point: 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=pref-1', sandbox_init_point: 'https://sandbox.mercadopago.cl/x' } };
+  nextMpResponse = { status: 201, body: { id: 'pref-1', init_point: 'https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id=pref-1', sandbox_init_point: 'https://sandbox.mercadopago.com.mx/x' } };
   const res = mockRes();
   await preference(mockReq('POST', { body: {
     orderId: 'MD-ABC123',
@@ -73,24 +73,24 @@ const codeCustom = encodePattern('cuadrado', [
       { id: 'custom-x', kind: 'custom', patternCode: codeCustom, quantity: 1, unit_price: 1, title: 'hack' },
       { id: 'trio-copos', kind: 'product', quantity: 1, unit_price: 1 },
     ],
-    customer: { name: 'Camila Rojas Pérez', email: 'camila@example.com', phone: '+56912345678', delivery: 'despacho', address: 'Av. Siempre Viva 742', comuna: 'Ñuñoa', region: 'Metropolitana' },
+    customer: { name: 'Cliente Prueba', email: 'prueba@example.com', phone: '+525500000000', delivery: 'despacho', address: 'Calle de Prueba 000, Col. Ejemplo, C.P. 00000', comuna: 'Alcaldía de Prueba', region: 'Ciudad de México' },
     attribution: { source: 'instagram', campaign: 'navidad' },
   } }), res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.ok, true);
-  assert.equal(res.body.init_point, 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=pref-1');
-  assert.equal(res.body.subtotal, 18090 + 21490);
+  assert.equal(res.body.init_point, 'https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id=pref-1');
+  assert.equal(res.body.subtotal, 907 + 1075);
   assert.equal(res.body.shipping, 0);
-  assert.equal(res.body.total, 39580);
+  assert.equal(res.body.total, 1982);
   const sent = JSON.parse(fetchCalls[0].init.body);
   assert.equal(sent.items.length, 2);
-  assert.equal(sent.items[0].unit_price, 18090);
-  assert.equal(sent.items[1].unit_price, 21490);
+  assert.equal(sent.items[0].unit_price, 907);
+  assert.equal(sent.items[1].unit_price, 1075);
   assert.equal(sent.external_reference, 'MD-ABC123');
-  assert.equal(sent.notification_url, 'https://tienda.ejemplo.cl/api/mp/webhook');
-  assert.equal(sent.back_urls.success, 'https://tienda.ejemplo.cl/pago/exito?pedido=MD-ABC123');
-  assert.equal(sent.payer.name, 'Camila Rojas');
-  assert.equal(sent.payer.surname, 'Pérez');
+  assert.equal(sent.notification_url, 'https://tienda.ejemplo.mx/api/mp/webhook');
+  assert.equal(sent.back_urls.success, 'https://tienda.ejemplo.mx/pago/exito?pedido=MD-ABC123');
+  assert.equal(sent.payer.name, 'Cliente');
+  assert.equal(sent.payer.surname, 'Prueba');
   assert.equal(sent.metadata.utm_source, 'instagram');
   assert.equal(fetchCalls[0].init.headers.Authorization, 'Bearer TEST-token-123');
   console.log('3. preference server-side pricing OK: total', res.body.total, '| items:', sent.items.map(i => `${i.title} $${i.unit_price}`));
@@ -114,24 +114,24 @@ const codeCustom = encodePattern('cuadrado', [
   fetchCalls = [];
   nextMpResponse = { status: 201, body: { id: 'pref-2', init_point: 'https://mp.test/2' } };
   const res = mockRes();
-  await preference(mockReq('POST', { body: { orderId: 'MD-SHIP1', items: [{ id: 'ramo-mandarina', kind: 'product', quantity: 1 }], customer: { name: 'Ana', delivery: 'despacho' } } }), res);
+  await preference(mockReq('POST', { body: { orderId: 'MD-SHIP1', items: [{ id: 'ramo-mandarina', kind: 'product', quantity: 1 }], customer: { name: 'Cliente Prueba', delivery: 'despacho' } } }), res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.subtotal, 18290);
-  assert.equal(res.body.shipping, 4990);
-  assert.equal(res.body.total, 23280);
+  assert.equal(res.body.subtotal, 916);
+  assert.equal(res.body.shipping, 149);
+  assert.equal(res.body.total, 1065);
   const sent = JSON.parse(fetchCalls[0].init.body);
   assert.equal(sent.items.at(-1).id, 'envio-domicilio');
-  assert.equal(sent.items.at(-1).unit_price, 4990);
+  assert.equal(sent.items.at(-1).unit_price, 149);
   const res2 = mockRes();
-  await preference(mockReq('POST', { body: { orderId: 'MD-RET01', items: [{ id: 'ramo-mandarina', kind: 'product', quantity: 1 }], customer: { name: 'Ana', delivery: 'retiro' } } }), res2);
+  await preference(mockReq('POST', { body: { orderId: 'MD-RET01', items: [{ id: 'ramo-mandarina', kind: 'product', quantity: 1 }], customer: { name: 'Cliente Prueba', delivery: 'retiro' } } }), res2);
   assert.equal(res2.body.shipping, 0);
-  assert.equal(res2.body.total, 18290);
+  assert.equal(res2.body.total, 916);
   console.log('5. shipping rules OK');
 }
 // 6. status endpoint
 {
   fetchCalls = [];
-  nextMpResponse = { status: 200, body: { id: 123456789, status: 'approved', status_detail: 'accredited', external_reference: 'MD-ABC123', transaction_amount: 39580, currency_id: 'CLP', payment_method_id: 'visa', date_approved: '2026-12-20T10:00:00.000-03:00', metadata: { order_id: 'MD-ABC123' }, payer: { email: 'x@y.cl' } } };
+  nextMpResponse = { status: 200, body: { id: 123456789, status: 'approved', status_detail: 'accredited', external_reference: 'MD-ABC123', transaction_amount: 1982, currency_id: 'MXN', payment_method_id: 'visa', date_approved: '2026-12-20T10:00:00.000-03:00', metadata: { order_id: 'MD-ABC123' }, payer: { email: 'x@y.cl' } } };
   const res = mockRes();
   await status(mockReq('GET', { query: { payment_id: '123456789' } }), res);
   assert.equal(res.statusCode, 200);
@@ -148,9 +148,9 @@ const codeCustom = encodePattern('cuadrado', [
   process.env.ORDER_WEBHOOK_URL = 'https://webhook.test/orders';
   process.env.WHATSAPP_TOKEN = 'wa-token';
   process.env.WHATSAPP_PHONE_NUMBER_ID = '99999';
-  process.env.WHATSAPP_OWNER_NUMBER = '56911112222';
+  process.env.WHATSAPP_OWNER_NUMBER = '525500000000';
   fetchCalls = [];
-  nextMpResponse = { status: 200, body: { id: 555, status: 'approved', external_reference: 'MD-WH01', transaction_amount: 23280, currency_id: 'CLP', payment_method_id: 'visa' } };
+  nextMpResponse = { status: 200, body: { id: 555, status: 'approved', external_reference: 'MD-WH01', transaction_amount: 1065, currency_id: 'MXN', payment_method_id: 'visa' } };
   const dataId = '555';
   const ts = '1766200000';
   const reqId = 'req-abc-123';
@@ -170,7 +170,7 @@ const codeCustom = encodePattern('cuadrado', [
   assert.ok(urls.some((u) => u.includes('graph.facebook.com/v21.0/99999/messages')));
   const waCall = fetchCalls.find((c) => c.url.includes('graph.facebook.com'));
   const waBody = JSON.parse(waCall.init.body);
-  assert.equal(waBody.to, '56911112222');
+  assert.equal(waBody.to, '525500000000');
   assert.ok(waBody.text.body.includes('MD-WH01'));
   console.log('7. webhook signature + notifications OK');
 }
@@ -179,7 +179,7 @@ const codeCustom = encodePattern('cuadrado', [
   fetchCalls = [];
   nextMpResponse = { status: 200, body: {} };
   const res = mockRes();
-  await orders(mockReq('POST', { body: { order: { id: 'MD-WH01', channel: 'whatsapp', status: 'whatsapp', items: [{ id: 'x', name: 'Diseño', price: 18090, qty: 1, kind: 'custom' }], total: 18090, customer: { name: 'Ana', phone: '+569', delivery: 'retiro' } } } }), res);
+  await orders(mockReq('POST', { body: { order: { id: 'MD-WH01', channel: 'whatsapp', status: 'whatsapp', items: [{ id: 'x', name: 'Diseño', price: 907, qty: 1, kind: 'custom' }], total: 907, customer: { name: 'Cliente Prueba', phone: '+525500000000', delivery: 'retiro' } } } }), res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.forwarded, true);
   const hres = mockRes();

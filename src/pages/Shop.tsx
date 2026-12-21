@@ -89,7 +89,7 @@ export function Shop() {
     <>
       <Seo
         title="Colección de velas artesanales"
-        description="Explora la colección Maison Dao: ramos de rosas y peonías, ositos, copos de nieve y el Nacimiento Belén. Velas de cera vegetal hechas a mano en Chile."
+        description="Explora la colección Maison Dao: ramos de rosas y peonías, ositos, copos de nieve y el Nacimiento Belén. Velas de cera vegetal hechas a mano en México."
         path="/tienda"
         image="/fotos/peonia-coral.webp"
         jsonLd={jsonLd}

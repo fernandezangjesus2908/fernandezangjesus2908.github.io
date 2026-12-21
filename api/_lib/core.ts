@@ -80,15 +80,15 @@ export function mpToken(): string {
 }
 
 export function currency(): string {
-  return (process.env.CURRENCY || process.env.VITE_CURRENCY || 'CLP').toUpperCase();
+  return (process.env.CURRENCY || process.env.VITE_CURRENCY || 'MXN').toUpperCase();
 }
 
 export function shippingConfig() {
-  const cost = Number(process.env.SHIPPING_COST || process.env.VITE_SHIPPING_COST || 4990);
-  const threshold = Number(process.env.FREE_SHIPPING_THRESHOLD || process.env.VITE_FREE_SHIPPING_THRESHOLD || 35000);
+  const cost = Number(process.env.SHIPPING_COST || process.env.VITE_SHIPPING_COST || 149);
+  const threshold = Number(process.env.FREE_SHIPPING_THRESHOLD || process.env.VITE_FREE_SHIPPING_THRESHOLD || 1299);
   return {
-    cost: Number.isFinite(cost) && cost >= 0 ? cost : 4990,
-    threshold: Number.isFinite(threshold) && threshold >= 0 ? threshold : 35000,
+    cost: Number.isFinite(cost) && cost >= 0 ? cost : 149,
+    threshold: Number.isFinite(threshold) && threshold >= 0 ? threshold : 1299,
   };
 }
 
@@ -227,8 +227,14 @@ export function verifyMpSignature(req: VercelRequest, dataId: string): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-export function formatClp(value: number): string {
-  return `$${Math.round(value).toLocaleString('es-CL')}`;
+export function formatMoney(value: number): string {
+  return new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: currency(),
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: currency() === 'CLP' ? 0 : 2,
+    maximumFractionDigits: currency() === 'CLP' ? 0 : 2,
+  }).format(value);
 }
 
 export interface NotifyEnv {

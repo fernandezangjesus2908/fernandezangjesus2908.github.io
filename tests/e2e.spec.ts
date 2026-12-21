@@ -29,7 +29,7 @@ test('diseñador: agregar figura, cambiar color, agregar a la bolsa y pedir por 
   // Tocar una figura de la paleta la agrega automáticamente.
   await page.locator('[data-figure-palette="osito"]').click();
   await expect(figures).toHaveCount(4);
-  await expect(page.locator('.summary-total strong')).toHaveText('$23.490');
+  await expect(page.locator('.summary-total strong')).toHaveText('$1,175.00');
 
   // La figura recién agregada queda seleccionada: cambiar su color.
   await page.locator('.color-chip', { hasText: 'Mandarina' }).click();
@@ -39,7 +39,7 @@ test('diseñador: agregar figura, cambiar color, agregar a la bolsa y pedir por 
   await page.getByRole('button', { name: 'Agregar a la bolsa' }).first().click();
   await expect(page.locator('.cart-drawer')).toBeVisible();
   await expect(page.locator('.cart-item')).toHaveCount(1);
-  await expect(page.locator('.cart-drawer .summary-row--total strong')).toHaveText('$23.490');
+  await expect(page.locator('.cart-drawer .summary-row--total strong')).toHaveText('$1,175.00');
 
   await page.getByRole('button', { name: 'Ir a pagar' }).click();
   await expect(page).toHaveURL(/\/checkout$/);
@@ -48,10 +48,11 @@ test('diseñador: agregar figura, cambiar color, agregar a la bolsa y pedir por 
   await page.getByRole('button', { name: /Pagar con Mercado Pago/ }).click();
   await expect(page.locator('.field__error').first()).toBeVisible();
 
-  await page.locator('#checkout-name').fill('Camila Rojas Pérez');
-  await page.locator('#checkout-phone').fill('+56 9 1234 5678');
-  await page.locator('#checkout-comuna').fill('Ñuñoa');
-  await page.locator('#checkout-address').fill('Av. Irarrázaval 1234, Depto 5B');
+  await page.locator('#checkout-name').fill('Cliente Prueba');
+  await page.locator('#checkout-phone').fill('+52 00 0000 0000');
+  await page.locator('#checkout-region').selectOption('Ciudad de México');
+  await page.locator('#checkout-comuna').fill('Alcaldía de Prueba');
+  await page.locator('#checkout-address').fill('Calle de Prueba 000, Col. Ejemplo, C.P. 00000');
 
   await page.getByRole('button', { name: 'Hacer pedido por WhatsApp' }).click();
   await expect(page).toHaveURL(/\/pedido\/MD-/);
@@ -88,4 +89,36 @@ test('políticas y diario cargan contenido', async ({ page }) => {
   await page.goto('/politicas');
   await expect(page.getByRole('heading', { name: 'Envíos y entregas' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Abrir preferencias de cookies/ })).toBeVisible();
+});
+
+test('checkout: usar mi ubicación completa estado y municipio (con permiso)', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 19.391, longitude: -99.172 });
+  await page.route('https://api.bigdatacloud.net/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        city: 'Ciudad de México',
+        locality: 'Benito Juárez',
+        principalSubdivision: 'Ciudad de México',
+        principalSubdivisionCode: 'MX-CMX',
+        countryCode: 'MX',
+      }),
+    }),
+  );
+
+  await page.goto('/');
+  await acceptCookies(page);
+  await page.goto('/tienda');
+  await page.locator('.product-card__media').first().click();
+  await page.locator('.quickview__add').click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Ir a pagar' }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+
+  await page.getByRole('button', { name: /Usar mi ubicación/ }).click();
+  await expect(page.locator('#checkout-region')).toHaveValue('Ciudad de México');
+  await expect(page.locator('#checkout-comuna')).toHaveValue('Benito Juárez');
+  await expect(page.locator('.geo-message--success')).toContainText('Benito Juárez, Ciudad de México');
 });

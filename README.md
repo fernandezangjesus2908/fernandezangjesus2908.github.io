@@ -15,6 +15,8 @@ Tienda online de velas artesanales con **diseñador interactivo de patrones**: l
 - Carrito, checkout con Mercado Pago (Checkout Pro) y alternativa de pedido por WhatsApp.
 - API serverless en Vercel (`/api/mp/preference`, `/api/mp/status`, `/api/mp/webhook`, `/api/orders`, `/api/health`) con precios recalculados en el servidor.
 - AdSense listo para activar (3 ubicaciones + `ads.txt` automático), consentimiento de cookies con Consent Mode v2, GA4, GTM y Meta Pixel.
+- **Pensada para México:** precios en pesos mexicanos (MXN), 32 estados, teléfonos +52, envíos y textos legales mexicanos (LFPC/PROFECO y LFPDPPP).
+- Checkout con **geolocalización opcional** (GPS con permiso del navegador) para sugerir estado y municipio; la dirección se trata como dato sensible y no se envía a analítica.
 - Diario con 4 artículos, políticas, FAQ, SEO, sitemap, robots y imagen Open Graph.
 
 ## Inicio rápido
@@ -26,7 +28,7 @@ npm run dev                  # http://localhost:5173
 npm run build                # compilación de producción
 npm run test:api             # 8 pruebas de la API (precios, webhook, etc.)
 npx playwright install chromium
-npm run test:e2e             # 4 pruebas de navegador
+npm run test:e2e             # 5 pruebas de navegador
 ```
 
 > La tienda ya está publicada en Vercel con sus funciones `/api` operativas, pero corre en **modo demo** porque aún faltan las credenciales reales de WhatsApp, Mercado Pago, AdSense y analítica. Para activar pagos y notificaciones, agrega esas variables en Vercel y haz Redeploy siguiendo [INSTRUCCIONES.md](./INSTRUCCIONES.md).

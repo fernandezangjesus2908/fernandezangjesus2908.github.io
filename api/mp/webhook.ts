@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
-  formatClp,
+  formatMoney,
   forwardOrderWebhook,
   getBody,
   mpFetch,
@@ -88,7 +88,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const message = [
         '💰 Nuevo pago aprobado en Maison Dao',
         `Pedido: ${orderId}`,
-        `Monto: ${formatClp(amount)} ${payment.currency_id || ''}`.trim(),
+        `Monto: ${formatMoney(amount)} ${payment.currency_id || ''}`.trim(),
         `Medio: ${payment.payment_method_id || 'Mercado Pago'}`,
         `Pago: ${payment.id}`,
         '',

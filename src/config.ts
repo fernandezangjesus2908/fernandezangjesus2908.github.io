@@ -3,19 +3,19 @@ const env = import.meta.env;
 const cleanUrl = (value: string | undefined, fallback = '') => (value || fallback).replace(/\/+$/, '');
 const onlyDigits = (value: string) => value.replace(/\D/g, '');
 
-const rawWhatsApp = onlyDigits(env.VITE_WHATSAPP_NUMBER || '56900000000');
+const rawWhatsApp = onlyDigits(env.VITE_WHATSAPP_NUMBER || '525500000000');
 const adsenseClient = (env.VITE_ADSENSE_CLIENT || '').trim();
 
 export const SITE = {
   name: 'Maison Dao',
   tagline: "L'art de la bougie",
   url: cleanUrl(env.VITE_SITE_URL, 'https://maison-dao.vercel.app'),
-  email: env.VITE_CONTACT_EMAIL || 'hola@maisondao.cl',
+  email: env.VITE_CONTACT_EMAIL || 'hola@maisondao.mx',
   instagram: cleanUrl(env.VITE_INSTAGRAM_URL),
-  currency: (env.VITE_CURRENCY || 'CLP').toUpperCase(),
-  locale: env.VITE_LOCALE || 'es-CL',
-  shippingCost: Number(env.VITE_SHIPPING_COST || 4990),
-  freeShippingThreshold: Number(env.VITE_FREE_SHIPPING_THRESHOLD || 35000),
+  currency: (env.VITE_CURRENCY || 'MXN').toUpperCase(),
+  locale: env.VITE_LOCALE || 'es-MX',
+  shippingCost: Number(env.VITE_SHIPPING_COST || 149),
+  freeShippingThreshold: Number(env.VITE_FREE_SHIPPING_THRESHOLD || 1299),
   apiBase: cleanUrl(env.VITE_API_BASE_URL),
   mpEnabled: env.VITE_MP_ENABLED !== 'false',
   ga4Id: (env.VITE_GA4_ID || '').trim(),
@@ -32,7 +32,7 @@ export const SITE = {
 
 export const WHATSAPP = {
   number: rawWhatsApp,
-  configured: rawWhatsApp.length >= 10 && rawWhatsApp !== '56900000000',
+  configured: rawWhatsApp.length >= 10 && rawWhatsApp !== '525500000000',
 };
 
 /**

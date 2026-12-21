@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Cookie, X } from 'lucide-react';
 import { getConsent, setConsent, type ConsentState } from '../lib/analytics';
 
 /**
- * Banner de consentimiento (RGPD / Ley 21.719 de Chile) con Consent Mode v2.
+ * Banner de consentimiento (RGPD / LFPDPPP de México) con Consent Mode v2.
  * Nada de analítica, publicidad o marketing se carga hasta que la persona acepta.
  */
 export function CookieConsent() {

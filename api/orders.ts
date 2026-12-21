@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   allowOptions,
-  formatClp,
+  formatMoney,
   forwardOrderWebhook,
   getBody,
   notifyEnv,
@@ -41,8 +41,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       `Pedido: ${order.id}`,
       `Canal: ${order.channel === 'whatsapp' ? 'WhatsApp' : 'Mercado Pago'}`,
       `Cliente: ${order.customer.name} · ${order.customer.phone}`,
-      ...order.items.map((item) => `• ${item.qty} × ${item.name} — ${formatClp(item.price * item.qty)}`),
-      `Total: ${formatClp(order.total)}`,
+      ...order.items.map((item) => `• ${item.qty} × ${item.name} — ${formatMoney(item.price * item.qty)}`),
+      `Total: ${formatMoney(order.total)}`,
     ];
     await sendWhatsAppText(lines.join('\n'));
   }

@@ -60,8 +60,8 @@ export function Policies() {
           <div className="page-hero__note">
             <ShieldCheck size={18} />
             <span>
-              Última actualización: diciembre de 2026 · Ley del Consumidor N.º 19.496 y Ley de Protección de Datos
-              Personales N.º 21.719 (Chile).
+              Última actualización: diciembre de 2026 · Ley Federal de Protección al Consumidor (PROFECO) y Ley
+              Federal de Protección de Datos Personales en Posesión de los Particulares (México).
             </span>
           </div>
         </div>
@@ -90,11 +90,11 @@ export function Policies() {
               <p>
                 Preparamos cada pedido a mano en nuestro taller y lo protegemos con papel de seda y caja de regalo para
                 que llegue impecable. El plazo de preparación es de 1 a 2 días hábiles; el despacho toma entre 2 y 5
-                días hábiles adicionales según la región.
+                días hábiles adicionales según el estado y el código postal.
               </p>
               <ul>
                 <li>
-                  <strong>Despacho a domicilio:</strong> {formatPrice(SITE.shippingCost)} en todo Chile.{' '}
+                  <strong>Despacho a domicilio:</strong> {formatPrice(SITE.shippingCost)} en todo México.{' '}
                   <strong>Gratis</strong> en compras desde {formatPrice(SITE.freeShippingThreshold)}.
                 </li>
                 <li>
@@ -102,7 +102,7 @@ export function Policies() {
                   una vez confirmado el pedido.
                 </li>
                 <li>
-                  <strong>Regiones extremas e islas:</strong> el plazo puede extenderse algunos días. Te avisamos por
+                  <strong>Zonas extendidas, penínsulas o localidades de difícil acceso:</strong> el plazo puede extenderse algunos días. Te avisamos por
                   WhatsApp antes de despachar si hay algún ajuste de costo o tiempo.
                 </li>
                 <li>
@@ -143,14 +143,15 @@ export function Policies() {
               </p>
               <ul>
                 <li>
-                  <strong>Derecho a retracto:</strong> conforme a la Ley N.º 19.496, puedes ejercerlo dentro de 10 días
-                  corridos desde la recepción, siempre que el producto no haya sido usado, encendido ni dañado y
-                  conserve su embalaje original. Los costos de devolución son del comprador.
+                  <strong>Derecho de revocación:</strong> conforme al artículo 56 de la Ley Federal de Protección al Consumidor
+                  (LFPC), en compras a distancia puedes ejercerlo dentro de 5 días hábiles contados desde la recepción,
+                  siempre que el producto no haya sido usado, encendido ni dañado y conserve su embalaje original. Los
+                  costos de devolución son del comprador.
                 </li>
                 <li>
                   <strong>Productos personalizados:</strong> los arreglos diseñados a medida según el patrón del cliente
-                  no están sujetos al derecho a retracto, salvo que presenten defectos de fabricación o no coincidan con
-                  el diseño aprobado.
+                  no están sujetos al derecho de revocación (art. 57 de la LFPC), salvo que presenten defectos de
+                  fabricación o no coincidan con el diseño aprobado.
                 </li>
                 <li>
                   <strong>Reembolsos:</strong> se realizan por el mismo medio de pago dentro de 10 días hábiles desde la
@@ -158,7 +159,8 @@ export function Policies() {
                 </li>
                 <li>
                   <strong>Excepciones:</strong> no se aceptan cambios de velas encendidas, con mecha quemada o dañadas
-                  por mal uso.
+                  por mal uso. Para cualquier reclamación puedes acudir a la Procuraduría Federal del Consumidor
+                  (PROFECO).
                 </li>
               </ul>
             </section>
@@ -175,7 +177,7 @@ export function Policies() {
               <ul>
                 <li>
                   <strong>Pedido y entrega:</strong> nombre, teléfono/WhatsApp, correo electrónico (opcional), dirección,
-                  comuna, región y notas que nos dejes.
+                  municipio o alcaldía, estado, código postal y notas que nos dejes.
                 </li>
                 <li>
                   <strong>Pedido y pago:</strong> detalle de productos, montos y estado del pago. Los datos de tu tarjeta
@@ -207,10 +209,10 @@ export function Policies() {
               </ul>
               <h3>Tus derechos</h3>
               <p>
-                Puedes solicitar acceso, rectificación, cancelación, oposición y portabilidad de tus datos, así como
-                revocar tu consentimiento, escribiendo a <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Responderemos
-                dentro de los plazos legales. También puedes presentar reclamos ante la Agencia de Protección de Datos
-                Personales de Chile una vez que entre en vigencia la normativa.
+                Puedes ejercer tus derechos ARCO (acceso, rectificación, cancelación y oposición), solicitar la portabilidad
+                de tus datos o revocar tu consentimiento escribiendo a <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+                Responderemos dentro de los plazos legales. También puedes presentar una solicitud o reclamación ante la
+                autoridad mexicana competente en materia de protección de datos personales.
               </p>
             </section>
 
@@ -218,7 +220,7 @@ export function Policies() {
               <span className="eyebrow">05</span>
               <h2>Términos de compra</h2>
               <ul>
-                <li>Los precios se expresan en pesos chilenos ({SITE.currency}) e incluyen IVA. Pueden cambiar sin aviso; el precio válido es el vigente al momento de confirmar el pedido.</li>
+                <li>Los precios se expresan en pesos mexicanos ({SITE.currency}) e incluyen IVA. Pueden cambiar sin aviso; el precio válido es el vigente al momento de confirmar el pedido.</li>
                 <li>Las fotografías son referenciales. Al ser piezas hechas a mano, pueden existir leves variaciones de tono, relieve o tamaño entre una unidad y otra.</li>
                 <li>La disponibilidad se confirma al momento de preparar el pedido. Si una pieza no está disponible, te contactaremos por WhatsApp para ofrecerte una alternativa o devolverte el pago.</li>
                 <li>El pedido se considera aceptado cuando recibimos el pago o cuando confirmamos por WhatsApp su disponibilidad y condiciones de entrega.</li>
@@ -248,7 +250,7 @@ export function Policies() {
                 <details>
                   <summary>¿Qué medios de pago aceptan?</summary>
                   <p>
-                    Pagos en línea con Mercado Pago (tarjetas de crédito, débito y hasta 6 cuotas, según disponibilidad)
+                    Pagos en línea con Mercado Pago México (tarjetas de crédito, débito y meses sin intereses, según disponibilidad)
                     y pedidos coordinados por WhatsApp. En ambos casos recibirás un número de pedido.
                   </p>
                 </details>

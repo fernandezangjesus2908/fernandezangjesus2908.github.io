@@ -9,7 +9,7 @@ const formatter = new Intl.NumberFormat(SITE.locale, {
 });
 
 export function formatPrice(value: number): string {
-  return formatter.format(Math.round(value));
+  return formatter.format(SITE.currency === 'CLP' ? Math.round(value) : value);
 }
 
 export function formatDate(iso: string): string {

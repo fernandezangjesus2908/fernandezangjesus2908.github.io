@@ -72,7 +72,7 @@ export function Footer() {
         </div>
 
         <div className="site-footer__bottom">
-          <span>© {year} Maison Dao. Hecho a mano en Chile.</span>
+          <span>© {year} Maison Dao. Hecho a mano en México.</span>
           <span className="site-footer__pay">Mercado Pago · WhatsApp Business · Compra protegida</span>
           <Link to="/politicas">Políticas y privacidad</Link>
         </div>

@@ -38,22 +38,22 @@ Guía para usar, publicar, conectar y mantener tu tienda de velas artesanales co
 
 - **Tienda completa** con estética de marca Maison Dao: portada, colección, diario (4 artículos), políticas/FAQ, 404 y diseño responsive (móvil, tablet y escritorio).
 - **Catálogo real** con tus 6 piezas fotografiadas:
-  - Ramo Mandarina · $18.290
-  - Dúo de Rosas · $19.590
-  - Peonía Coral · $21.390
-  - Rosa Latte · $11.790
-  - Trío de Copos · $21.490
-  - Nacimiento Belén · $14.890 (el pesebre de cera marfil con hojas verdes y flores blancas; nunca se llama “piña”).
+  - Ramo Mandarina · $916.00 MXN
+  - Dúo de Rosas · $976.00 MXN
+  - Peonía Coral · $1,066.00 MXN
+  - Rosa Latte · $588.00 MXN
+  - Trío de Copos · $1,075.00 MXN
+  - Nacimiento Belén · $748.00 MXN (el pesebre de cera marfil con hojas verdes y flores blancas; nunca se llama “piña”).
 - **Diseñador `/diseno`**:
   - 6 figuras: Peonía, Rosa, Rosa mini, Osito, Copo de nieve y Nacimiento.
   - 8 colores: Marfil, Durazno, Coral, Rosa, Malva, Mandarina, Latte y Moka.
-  - 3 recipientes: Vaso Redondo ($7.990, 10 espacios), Fuente Ovalada ($10.990, 11 espacios) y Vaso Cuadrado ($8.990, 8 espacios).
+  - 3 recipientes: Vaso Redondo ($399.00 MXN, 10 espacios), Fuente Ovalada ($549.00 MXN, 11 espacios) y Vaso Cuadrado ($449.00 MXN, 8 espacios).
   - Arrastrar desde la paleta al recipiente **o** tocar para agregar; mover figuras dentro del vaso; girar ±15°; duplicar; traer al frente; eliminar; cambiar color de la figura seleccionada.
   - Control de capacidad, precio en vivo, presets de inspiración, borrador guardado automáticamente en el navegador y URL compartible (`/diseno?d=...`).
   - Teclado: flechas para mover, `R` o `[` `]` para girar, `Supr` para eliminar.
 - **Patrón para el taller `/patron?d=...&pedido=...`**: hoja imprimible con vista del arreglo, recipiente, piezas agrupadas, orden de montaje (posición, rotación y capa) y checklist de entrega. Se genera automáticamente al agregar un diseño personalizado o un pedido por WhatsApp.
 - **Compra**:
-  - Carrito persistente con cantidades y envío gratis desde $35.000 (envío $4.990; retiro coordinado sin costo).
+  - Carrito persistente con cantidades y envío gratis desde $1,299.00 MXN (envío $149.00 MXN; retiro coordinado sin costo).
   - Checkout con validación, Mercado Pago (Checkout Pro) y pedido por WhatsApp con mensaje prellenado.
   - Si Mercado Pago no está configurado o falla, el pedido se guarda y continúa por WhatsApp (o muestra la vista previa del mensaje en modo demo).
   - Páginas de confirmación `/pedido/:id` y resultado de pago `/pago/exito | pendiente | error`.
@@ -65,7 +65,9 @@ Guía para usar, publicar, conectar y mantener tu tienda de velas artesanales co
   - `GET /api/health`: dice qué integraciones están activas sin exponer secretos.
 - **Publicidad Google AdSense**: 3 ubicaciones listas (portada, colección y artículo), `ads.txt` automático, metadato de verificación y consentimiento previo. **Aún no hay anuncios reales** porque falta tu ID de editor y la aprobación de Google.
 - **Tracking**: GA4, GTM y Meta Pixel opcionales; Consent Mode v2 con todo denegado por defecto; captura de UTM, `gclid` y `fbclid`; eventos de comercio electrónico y de WhatsApp; compra contada una sola vez.
-- **Pruebas automáticas**: 8 comprobaciones de API (`npm run test:api`) y 4 pruebas de navegador (`npm run test:e2e`), todas aprobadas al momento de entregar.
+- **Enfoque México:** precios en pesos mexicanos (MXN), 32 estados de la República, teléfonos +52, referencias legales mexicanas (LFPC/PROFECO y LFPDPPP) y textos de envío nacionales.
+- **Privacidad de la dirección y geolocalización:** en el checkout la persona puede pulsar **Usar mi ubicación** para que el navegador le pida permiso y, con él, sugerir automáticamente su estado y municipio. Las coordenadas se redondean a 3 decimales (~110 m), se envían una sola vez a BigDataCloud para traducirlas a estado/municipio y **no se guardan ni se envían a analítica**. La dirección completa solo se usa para coordinar la entrega (Mercado Pago, WhatsApp y el despacho); los eventos de analítica nunca incluyen dirección, teléfono ni nombre. Los datos de prueba en `tests/` y `scripts/` son ficticios (`Cliente Prueba`, `Calle de Prueba 000`, etc.).
+- **Pruebas automáticas**: 8 comprobaciones de API (`npm run test:api`) y 5 pruebas de navegador (`npm run test:e2e`), todas aprobadas al momento de entregar.
 
 ### Lo que falta y por qué
 
@@ -145,12 +147,13 @@ npm run preview      # sirve dist/ en http://localhost:4173
 npm run typecheck    # solo TypeScript
 npm run test:api     # 8 pruebas de API (sin tocar tu cuenta real)
 npx playwright install chromium   # solo la primera vez
-npm run test:e2e     # 4 pruebas de navegador
+npm run test:e2e     # 5 pruebas de navegador
 ```
 
 Notas:
 
 - `npm run dev` no ejecuta las funciones `/api`. En desarrollo, al pulsar “Pagar con Mercado Pago” el sistema intenta crear la preferencia, recibe error y **cae automáticamente al flujo de WhatsApp** (mostrando el aviso correspondiente en modo demo). Para probar la API localmente usa `npx vercel dev` (requiere sesión de Vercel) o publica en Vercel.
+- Las pruebas automáticas usan datos ficticios (`Cliente Prueba`, `Calle de Prueba 000, Col. Ejemplo, C.P. 00000`, teléfono `+52 00 0000 0000`) y no contienen direcciones ni teléfonos reales.
 - La tienda usa `BrowserRouter`; en desarrollo y Vercel las rutas como `/tienda` funcionan directo. En GitHub Pages se generan carpetas estáticas para las rutas públicas y `404.html` para el resto.
 
 ---
@@ -165,17 +168,17 @@ Copia `.env.example` a `.env.local` para desarrollo. En Vercel se cargan en **Pr
 
 | Variable | Ejemplo | Para qué sirve |
 |---|---|---|
-| `VITE_SITE_URL` | `https://www.tudominio.cl` | URL canónica, sitemap, `og:image`, enlaces de patrón. Sin barra final. |
+| `VITE_SITE_URL` | `https://www.tudominio.mx` | URL canónica, sitemap, `og:image`, enlaces de patrón. Sin barra final. |
 | `VITE_DEMO_MODE` | `false` | `true` (o vacío) muestra “Vista demo” y el aviso del checkout. Ponlo en `false` al abrir al público. |
-| `VITE_WHATSAPP_NUMBER` | `56987654321` | Número de WhatsApp Business, solo dígitos con código de país. El valor de ejemplo `56900000000` se considera “no configurado”. |
-| `VITE_CONTACT_EMAIL` | `hola@tudominio.cl` | Correo visible en el footer y políticas. |
+| `VITE_WHATSAPP_NUMBER` | `525500000000` | Número de WhatsApp Business de México, solo dígitos: 52 + 10 dígitos. El valor de ejemplo `525500000000` se considera “no configurado”. |
+| `VITE_CONTACT_EMAIL` | `hola@tudominio.mx` | Correo visible en el footer y políticas. |
 | `VITE_INSTAGRAM_URL` | `https://instagram.com/tucuenta` | Si está vacío, no aparece el botón de Instagram. |
-| `VITE_CURRENCY` | `CLP` | Moneda mostrada. |
-| `VITE_LOCALE` | `es-CL` | Formato de números y fechas. |
-| `VITE_SHIPPING_COST` | `4990` | Costo de despacho. |
-| `VITE_FREE_SHIPPING_THRESHOLD` | `35000` | Monto desde el cual el despacho es gratis. |
+| `VITE_CURRENCY` | `MXN` | Moneda mostrada (pesos mexicanos). |
+| `VITE_LOCALE` | `es-MX` | Formato de números y fechas. |
+| `VITE_SHIPPING_COST` | `149` | Costo de despacho en MXN. |
+| `VITE_FREE_SHIPPING_THRESHOLD` | `1299` | Monto (MXN) desde el cual el despacho es gratis. |
 | `VITE_MP_ENABLED` | `true` | `false` oculta el intento de Mercado Pago y usa solo WhatsApp (útil si prefieres enviar un link de pago manual). |
-| `VITE_API_BASE_URL` | `https://api.tudominio.cl` | Solo si el frontend vive en un dominio distinto al backend (ej. GitHub Pages + Vercel). Vacío = mismo dominio. |
+| `VITE_API_BASE_URL` | `https://api.tudominio.mx` | Solo si el frontend vive en un dominio distinto al backend (ej. GitHub Pages + Vercel). Vacío = mismo dominio. |
 | `VITE_GA4_ID` | `G-XXXXXXXXXX` | Google Analytics 4. |
 | `VITE_GTM_ID` | `GTM-XXXXXXX` | Google Tag Manager (opcional). |
 | `VITE_META_PIXEL_ID` | `123456789012345` | Meta Pixel (opcional). |
@@ -191,14 +194,14 @@ Copia `.env.example` a `.env.local` para desarrollo. En Vercel se cargan en **Pr
 |---|---|---|
 | `MP_ACCESS_TOKEN` | `APP_USR-...` | Access Token de producción de Mercado Pago. Sin esto, `/api/mp/preference` responde `503 mp_not_configured` y el checkout pasa a WhatsApp. |
 | `MP_WEBHOOK_SECRET` | (cadena de Mercado Pago) | Firma secreta para validar el webhook. Sin esto el webhook responde `503 webhook_secret_not_configured`. |
-| `PUBLIC_SITE_URL` | `https://www.tudominio.cl` | URL que Mercado Pago usa para `back_urls` y `notification_url`. Si está vacía se usa `VITE_SITE_URL` o el dominio de la petición. |
+| `PUBLIC_SITE_URL` | `https://www.tudominio.mx` | URL que Mercado Pago usa para `back_urls` y `notification_url`. Si está vacía se usa `VITE_SITE_URL` o el dominio de la petición. |
 | `ORDER_WEBHOOK_URL` | `https://hook.make.com/...` | Opcional. Recibe JSON de pedidos y pagos (`order.created`, `payment.updated`, `payment.approved`). Muy recomendado para respaldo/hoja de cálculo. |
 | `WHATSAPP_TOKEN` | token de Meta | Opcional. Token de WhatsApp Cloud API para avisarte de pedidos/pagos. |
 | `WHATSAPP_PHONE_NUMBER_ID` | `1234567890` | Opcional. ID del número emisor en WhatsApp Cloud API. |
-| `WHATSAPP_OWNER_NUMBER` | `56987654321` | Opcional. Tu número (dueño del taller) que recibe el aviso. |
-| `CURRENCY` | `CLP` | Moneda que usa el servidor al crear el pago (por defecto toma `VITE_CURRENCY`). |
-| `SHIPPING_COST` | `4990` | Costo de envío en el servidor (por defecto toma `VITE_SHIPPING_COST`). |
-| `FREE_SHIPPING_THRESHOLD` | `35000` | Umbral de envío gratis en el servidor (por defecto toma `VITE_FREE_SHIPPING_THRESHOLD`). |
+| `WHATSAPP_OWNER_NUMBER` | `525500000000` | Opcional. Tu número (dueño del taller) que recibe el aviso. |
+| `CURRENCY` | `MXN` | Moneda que usa el servidor al crear el pago (por defecto toma `VITE_CURRENCY`). |
+| `SHIPPING_COST` | `149` | Costo de envío en el servidor (por defecto toma `VITE_SHIPPING_COST`). |
+| `FREE_SHIPPING_THRESHOLD` | `1299` | Umbral de envío gratis en el servidor (por defecto toma `VITE_FREE_SHIPPING_THRESHOLD`). |
 
 **Regla de oro:** cada vez que cambies una variable en Vercel o GitHub debes **volver a desplegar** (en Vercel: Deployments → ⋯ → Redeploy; en GitHub: push o Actions → Run workflow). Los cambios de `.env` no aplican solos.
 
@@ -269,13 +272,13 @@ La URL https://fernandezangjesus2908.github.io/ también está activa y se actua
 
 ### 5.3 Dominio propio (opcional pero recomendado para vender)
 
-1. Compra un dominio (ej. `maisondao.cl`) en NIC Chile, Cloudflare, Namecheap o similar.
+1. Compra un dominio (ej. `maisondao.mx`) en un registrador autorizado (Namecheap, GoDaddy, Cloudflare, Squarespace o tu proveedor local).
 2. En Vercel: **Project → Settings → Domains → Add** y escribe tu dominio. Vercel te indica los registros DNS exactos:
-   - Dominio raíz (`maisondao.cl`): registro `A` a `76.76.21.21` (verifica el valor que muestre Vercel).
+   - Dominio raíz (`maisondao.mx`): registro `A` a `76.76.21.21` (verifica el valor que muestre Vercel).
    - Subdominio `www`: `CNAME` a `cname.vercel-dns.com`.
-3. Agrega también `www.tudominio.cl` y decide cuál será el principal (Vercel redirige el otro).
-4. Actualiza en Vercel `VITE_SITE_URL=https://www.tudominio.cl` y `PUBLIC_SITE_URL=https://www.tudominio.cl`; haz Redeploy.
-5. Actualiza la URL del webhook en Mercado Pago (`https://www.tudominio.cl/api/mp/webhook`) y, cuando actives AdSense, agrega/verifica el dominio nuevo.
+3. Agrega también `www.tudominio.mx` y decide cuál será el principal (Vercel redirige el otro).
+4. Actualiza en Vercel `VITE_SITE_URL=https://www.tudominio.mx` y `PUBLIC_SITE_URL=https://www.tudominio.mx`; haz Redeploy.
+5. Actualiza la URL del webhook en Mercado Pago (`https://www.tudominio.mx/api/mp/webhook`) y, cuando actives AdSense, agrega/verifica el dominio nuevo.
 6. Vercel emite el certificado HTTPS automáticamente. Espera la propagación DNS (puede tardar desde minutos hasta 24–48 h).
 
 ---
@@ -296,8 +299,8 @@ La integración implementada es **Checkout Pro**: la persona paga en el entorno 
 
 ### 6.2 Crear la aplicación y obtener el Access Token
 
-1. Entra a https://www.mercadopago.cl y crea/inicia sesión con tu cuenta de vendedor. Completa la verificación de identidad y datos de negocio que te pida Mercado Pago (RUT, actividad, etc.). Sin cuenta verificada no podrás recibir dinero real.
-2. Ve al **Panel de desarrolladores**: https://www.mercadopago.cl/developers/panel/app (o “Tus integraciones”).
+1. Entra a https://www.mercadopago.com.mx y crea/inicia sesión con tu cuenta de vendedor. Completa la verificación de identidad y datos de negocio que te pida Mercado Pago (RFC, actividad, etc.). Sin cuenta verificada no podrás recibir dinero real.
+2. Ve al **Panel de desarrolladores**: https://www.mercadopago.com.mx/developers/panel/app (o “Tus aplicaciones”).
 3. Crea una aplicación nueva:
    - Nombre: `Maison Dao Tienda`
    - Producto: **Checkout Pro** / **Pagos online**
@@ -309,7 +312,7 @@ La integración implementada es **Checkout Pro**: la persona paga en el entorno 
    - Nombre: `MP_ACCESS_TOKEN`
    - Valor: `APP_USR-...`
    - Entornos: Production (y Preview si quieres probar ahí).
-6. Define también `PUBLIC_SITE_URL` y `VITE_SITE_URL` con tu dominio final (ej. `https://www.tudominio.cl`).
+6. Define también `PUBLIC_SITE_URL` y `VITE_SITE_URL` con tu dominio final (ej. `https://www.tudominio.mx`).
 7. Haz **Redeploy** en Vercel.
 
 ### 6.3 Configurar el webhook y la firma secreta
@@ -330,8 +333,8 @@ La integración implementada es **Checkout Pro**: la persona paga en el entorno 
 ### 6.4 Dónde llega el dinero y cómo retirarlo
 
 - El dinero de cada venta se acredita en tu **saldo de Mercado Pago** (menos la comisión vigente de Mercado Pago; consulta tarifas actuales en tu panel).
-- Para transferirlo a tu banco: **Mercado Pago → Tu dinero / Saldo → Transferir a cuenta bancaria**. Debes tener tu CBU/Cuenta Vista o cuenta corriente chilena vinculada y verificada. La primera transferencia puede pedir validación adicional.
-- La comisión, los plazos de liberación y la facturación/boleta son responsabilidad de tu cuenta de Mercado Pago y del SII. Esta tienda no emite boleta automáticamente; si la necesitas, intégrala con tu sistema de facturación o agrégala manualmente desde el panel de Mercado Pago.
+- Para transferirlo a tu banco: **Mercado Pago → Tu dinero / Saldo → Transferir a cuenta bancaria**. Debes tener tu CLABE interbancaria (cuenta mexicana a tu nombre en BBVA, Banorte, Santander, HSBC, etc.) vinculada y verificada. La primera transferencia puede pedir validación adicional.
+- La comisión, los plazos de liberación y la facturación/CFDI son responsabilidad de tu cuenta de Mercado Pago y del SAT. Esta tienda no emite factura automáticamente; si la necesitas, intégrala con tu sistema de facturación o agrégala manualmente desde el panel de Mercado Pago.
 
 ### 6.5 Probar antes de vender (modo de prueba)
 
@@ -361,10 +364,10 @@ Es la forma más simple y la que usa el sitio para los botones “Pedir por What
 2. Registra tu número de empresa (puede ser un número chileno; si ya usas WhatsApp normal en ese número, migra la cuenta a WhatsApp Business).
 3. Completa el perfil comercial: nombre **Maison Dao**, descripción, dirección, horario, correo, sitio web y catálogo (opcional).
 4. Configura respuestas rápidas y etiquetas útiles: “Pedido nuevo”, “Pago pendiente”, “Para despachar”, “Enviado”, “Personalizado”.
-5. Copia tu número en formato internacional, **solo dígitos**: Chile = `56` + `9` + los 8 dígitos. Ejemplo: `56987654321`.
+5. Copia tu número en formato internacional, **solo dígitos**: México = `52` + los 10 dígitos de tu número. Ejemplo: `525500000000` (placeholder; usa tu número real).
 6. En Vercel agrega/actualiza la variable pública:
    ```text
-   VITE_WHATSAPP_NUMBER=56987654321
+   VITE_WHATSAPP_NUMBER=525500000000
    ```
 7. Haz **Redeploy**. Desde ese momento todos los botones abren una conversación real de WhatsApp con el mensaje ya escrito:
    - Pedido completo con ítems, totales, datos de entrega y enlace a la hoja de patrón.
@@ -372,7 +375,7 @@ Es la forma más simple y la que usa el sitio para los botones “Pedir por What
    - Consultas desde header, footer, ficha de producto, políticas y correos de pago.
 8. Prueba desde tu propio celular: pulsa “Pedir por WhatsApp” en una ficha y en el diseñador; el mensaje debe llegar a tu WhatsApp Business.
 
-> Mientras `VITE_WHATSAPP_NUMBER` sea `56900000000` (valor de ejemplo) o tenga menos de 10 dígitos, el sitio considera WhatsApp “no configurado”: muestra un aviso con la vista previa del mensaje en vez de abrir un número inválido. Eso es lo que verás hoy en la vista demo.
+> Mientras `VITE_WHATSAPP_NUMBER` sea `525500000000` (valor de ejemplo) o tenga menos de 10 dígitos, el sitio considera WhatsApp “no configurado”: muestra un aviso con la vista previa del mensaje en vez de abrir un número inválido. Eso es lo que verás hoy en la vista demo.
 
 ### 7.2 Opción avanzada: avisos automáticos con WhatsApp Cloud API (Meta)
 
@@ -405,8 +408,8 @@ Ejemplo de cuerpo para `payment.approved`:
     "status": "approved",
     "status_detail": "accredited",
     "external_reference": "MD-ABC123",
-    "transaction_amount": 23280,
-    "currency_id": "CLP",
+    "transaction_amount": 1065,
+    "currency_id": "MXN",
     "payment_method_id": "visa",
     "date_approved": "2026-12-20T15:03:50.000-03:00"
   },
@@ -444,7 +447,7 @@ El sitio ya tiene la capacidad de mostrar anuncios, pero **no se muestra ningún
 
 1. Publica la tienda en tu dominio final (Vercel + dominio propio; idealmente con HTTPS y contenido real). AdSense no aprueba bien sitios en subdominios genéricos o sin contenido.
 2. Entra a https://adsense.google.com y crea tu cuenta con tu cuenta de Google.
-3. Añade tu sitio: **Sitios → Añadir sitio** e ingresa tu dominio (ej. `www.tudominio.cl`).
+3. Añade tu sitio: **Sitios → Añadir sitio** e ingresa tu dominio (ej. `www.tudominio.mx`).
 4. En **Formas de verificar**, elige la verificación por **metadato** o **fragmento de código**:
    - Metadato: el sitio ya lo incluye si `VITE_ADSENSE_CLIENT` está configurado en Vercel antes del Redeploy. Espera a que AdSense rastree la página y pulsa “Verificar”.
    - Si AdSense te da un fragmento de script de verificación distinto, puedes pegarlo temporalmente en `index.html` antes de `</head>` y quitarlo cuando la cuenta esté aprobada (el script real de anuncios ya se carga bajo consentimiento).
@@ -498,8 +501,8 @@ Los placements disponibles hoy son `home`, `shop` y `article` (configurados en `
 ### 9.1 Configurar Google Analytics 4
 
 1. Entra a https://analytics.google.com → **Administrar → Crear propiedad**.
-2. Nombre: `Maison Dao`; zona horaria: Chile; moneda: CLP.
-3. Crea una **fuente de datos web** con tu URL (`https://www.tudominio.cl`) y copia el **ID de medición** (`G-XXXXXXXXXX`).
+2. Nombre: `Maison Dao`; zona horaria: Ciudad de México; moneda: MXN.
+3. Crea una **fuente de datos web** con tu URL (`https://www.tudominio.mx`) y copia el **ID de medición** (`G-XXXXXXXXXX`).
 4. En Vercel agrega `VITE_GA4_ID=G-XXXXXXXXXX` y haz Redeploy.
 5. El script de GA4 se carga **solo cuando la persona acepta cookies analíticas**. Para probar: abre la página, pulsa “Aceptar todo”, entra a GA4 → **Administrar → Depuración → DebugView** y navega por el sitio (también puedes usar la extensión Google Analytics Debugger o la pestaña Red buscando `google-analytics.com/g/collect`).
 6. En GA4 crea las conversiones que te importan (Administrar → Eventos → marcar como conversión):
@@ -542,6 +545,7 @@ Si prefieres gestionar etiquetas desde GTM, define `VITE_GTM_ID=GTM-XXXXXXX`. El
 | `whatsapp_click` | Clic en cualquier botón de WhatsApp | `location`, `value`/`currency` cuando aplica, `order_id`/`item_id` |
 | `order_whatsapp` | Pedido finalizado por WhatsApp (incluye fallback de MP) | `value`, `currency`, `items`, `order_id` |
 | `share_pattern` | Copiar enlace del diseño | `method`, `container`, `figures_count` |
+| `location_prefill` | Pulsar “Usar mi ubicación” en el checkout | `method` (`gps`), `success`, `country` o `reason` (`outside_mx`, `geocode_failed`, `unavailable`). **Nunca incluye coordenadas ni dirección.** |
 | `builder_open` | Abrir el diseñador | `source` (`link`, `preset`, `draft`, `default`), `container`, `figures_count` |
 | `builder_figure_add` | Agregar figura | `figure_type`, `figure_color`, `container`, `placement` (`drag`/`auto`) |
 | `builder_figure_move` | Soltar una figura movida | `figure_type`, `container` |
@@ -671,7 +675,7 @@ Si el proyecto está importado en Vercel, el push redeploya solo; si usas GitHub
 | Mercado Pago responde `invalid_signature` (401) en el webhook | `MP_WEBHOOK_SECRET` no coincide con la firma secreta del panel de Mercado Pago, o la URL configurada no es la correcta. | Copia de nuevo la firma secreta desde Webhooks, actualiza `MP_WEBHOOK_SECRET`, verifica la URL exacta `https://TU-DOMINIO/api/mp/webhook` y redeploya. |
 | El webhook responde `503 webhook_secret_not_configured` | Falta `MP_WEBHOOK_SECRET`. | Agrégalo en Vercel y redeploya. |
 | El pago se aprueba pero el pedido sigue “pendiente” | La página de éxito no pudo consultar `/api/mp/status` (sin backend o error de red) o el `payment_id` no venía en la URL. | Usa Vercel, configura `PUBLIC_SITE_URL` y verifica `https://TU-DOMINIO/api/health`. El webhook y el correo de Mercado Pago siguen siendo el respaldo; puedes revisar el pago en el panel de MP. |
-| Los botones de WhatsApp muestran un aviso con el mensaje en vez de abrir WhatsApp | `VITE_WHATSAPP_NUMBER` sigue en `56900000000` o no tiene formato internacional de solo dígitos. | Define tu número real (ej. `56987654321`) y redeploya. |
+| Los botones de WhatsApp muestran un aviso con el mensaje en vez de abrir WhatsApp | `VITE_WHATSAPP_NUMBER` sigue en `525500000000` o no tiene formato internacional de solo dígitos. | Define tu número real (ej. `525512345678` con tus propios dígitos) y redeploya. |
 | Los anuncios no aparecen | Falta `VITE_ADSENSE_CLIENT`, el sitio no fue aprobado, la persona no aceptó cookies publicitarias o estás en desarrollo. | Revisa la sección 8, acepta “Aceptar todo” en el banner y comprueba la pestaña Red. Para ver marcadores en desarrollo usa `VITE_ADS_PREVIEW=true`. |
 | `ads.txt` da 404 | `VITE_ADSENSE_CLIENT` está vacío al compilar. | Agrégalo en Vercel y redeploya; el archivo se genera en el build. |
 | Los eventos no llegan a GA4 | La persona no aceptó cookies analíticas, falta `VITE_GA4_ID` o el bloqueador de anuncios impide la carga. | Prueba aceptando “Aceptar todo” en una ventana limpia; revisa Red (`googletagmanager.com`) y DebugView. |
@@ -690,7 +694,8 @@ Si el proyecto está importado en Vercel, el push redeploya solo; si usas GitHub
 - **Webhook:** se valida la firma HMAC SHA-256 de Mercado Pago con comparación en tiempo constante antes de consultar el pago.
 - **Pago:** los datos de tarjeta se ingresan en Mercado Pago; la tienda nunca los ve ni almacena.
 - **Consentimiento:** todo lo no esencial (analítica, publicidad, marketing) está denegado por defecto; el script correspondiente solo se carga tras la aceptación. La preferencia se guarda en `localStorage` (`md_consent_v1`), no en cookies de terceros.
-- **Datos personales:** los pedidos por WhatsApp se guardan en el `localStorage` del cliente y se envían por WhatsApp/webhook; el pago va a Mercado Pago. No hay base de datos propia. Si más adelante quieres panel de administración, clientes o boletas automáticas, se puede agregar Supabase/Firebase/Airtable como backend.
+- **Datos personales:** los pedidos por WhatsApp se guardan en el `localStorage` del cliente y se envían por WhatsApp/webhook; el pago va a Mercado Pago. No hay base de datos propia. Si más adelante quieres panel de administración, clientes o facturación automática, se puede agregar Supabase/Firebase/Airtable como backend.
+- **Dirección y geolocalización:** la dirección completa solo viaja en el pedido (Mercado Pago, WhatsApp y webhook del taller) y nunca se incluye en eventos de analítica ni en Meta Pixel. El botón **Usar mi ubicación** es 100 % opcional: requiere permiso explícito del navegador, redondea las coordenadas a 3 decimales antes de consultar el reverse geocoding (BigDataCloud) y no almacena la ubicación. Si la persona rechaza el permiso, completa su estado y municipio a mano. En pruebas y documentación se usan datos ficticios; no hay direcciones ni teléfonos reales en el repositorio.
 - **Enlaces de patrón:** contienen solo información del diseño, no datos personales. Cualquiera con el enlace puede ver la hoja de taller; no publiques enlaces con `pedido=` en redes sociales.
 - **Dependencias:** mantén `npm audit` y actualizaciones al día antes de grandes lanzamientos.
 
@@ -700,7 +705,7 @@ Si el proyecto está importado en Vercel, el push redeploya solo; si usas GitHub
 
 La publicación base **ya está hecha en Vercel** (https://maison-dao.vercel.app/) con el backend `/api` operativo y en modo demo. Lo único que falta son tus credenciales y datos reales:
 
-- Número de WhatsApp Business en formato internacional (`569XXXXXXXX`).
+- Número de WhatsApp Business de México en formato internacional (`52XXXXXXXXXX`).
 - Access Token de producción de Mercado Pago (`APP_USR-...`).
 - Firma secreta del webhook de Mercado Pago (después de crear el webhook en su panel).
 - Correo de contacto e Instagram (opcionales).

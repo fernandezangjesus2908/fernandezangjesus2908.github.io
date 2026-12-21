@@ -30,7 +30,7 @@ const TRUST = [
   { icon: Sparkles, title: 'Hecho a mano', text: 'Cada figura se vierte y pinta con calma en nuestro taller.' },
   { icon: Leaf, title: 'Cera vegetal de soya', text: 'Combustión más limpia y un tacto suave, sin parafina.' },
   { icon: Gift, title: 'Listo para regalar', text: 'Caja de regalo, papel de seda y tarjeta para dedicar.' },
-  { icon: Truck, title: 'Despacho a todo Chile', text: 'Gratis en compras desde $35.000. Retiro coordinado.' },
+  { icon: Truck, title: 'Despacho a todo México', text: `Gratis en compras desde ${formatPrice(SITE.freeShippingThreshold)}. Retiro coordinado.` },
 ];
 
 const STEPS = [
@@ -100,7 +100,7 @@ export function Home() {
         <div className="container hero__grid">
           <div className="hero__copy">
             <span className="eyebrow">
-              <span className="eyebrow__line" aria-hidden="true" /> Velas artesanales · Taller en Chile
+              <span className="eyebrow__line" aria-hidden="true" /> Velas artesanales · Taller en México
             </span>
             <h1>
               El arte de regalar <em>luz</em> y calma.

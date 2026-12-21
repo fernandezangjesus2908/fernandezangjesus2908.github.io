@@ -31,23 +31,104 @@ import { getWhatsAppUrl, notify, openWhatsApp } from '../lib/whatsapp';
 import { cartAnalyticsItems } from '../components/CartDrawer';
 
 const REGIONS = [
-  'Región Metropolitana de Santiago',
-  'Región de Valparaíso',
-  'Región del Libertador General Bernardo O’Higgins',
-  'Región del Maule',
-  'Región de Ñuble',
-  'Región del Biobío',
-  'Región de La Araucanía',
-  'Región de Los Ríos',
-  'Región de Los Lagos',
-  'Región de Aysén del General Carlos Ibáñez del Campo',
-  'Región de Magallanes y de la Antártica Chilena',
-  'Región de Arica y Parinacota',
-  'Región de Tarapacá',
-  'Región de Antofagasta',
-  'Región de Atacama',
-  'Región de Coquimbo',
+  'Aguascalientes',
+  'Baja California',
+  'Baja California Sur',
+  'Campeche',
+  'Chiapas',
+  'Chihuahua',
+  'Ciudad de México',
+  'Coahuila',
+  'Colima',
+  'Durango',
+  'Estado de México',
+  'Guanajuato',
+  'Guerrero',
+  'Hidalgo',
+  'Jalisco',
+  'Michoacán',
+  'Morelos',
+  'Nayarit',
+  'Nuevo León',
+  'Oaxaca',
+  'Puebla',
+  'Querétaro',
+  'Quintana Roo',
+  'San Luis Potosí',
+  'Sinaloa',
+  'Sonora',
+  'Tabasco',
+  'Tamaulipas',
+  'Tlaxcala',
+  'Veracruz',
+  'Yucatán',
+  'Zacatecas',
 ];
+
+const REGION_CODES: Record<string, string> = {
+  'MX-AGU': 'Aguascalientes',
+  'MX-BCN': 'Baja California',
+  'MX-BCS': 'Baja California Sur',
+  'MX-CAM': 'Campeche',
+  'MX-CHP': 'Chiapas',
+  'MX-CHH': 'Chihuahua',
+  'MX-CMX': 'Ciudad de México',
+  'MX-COA': 'Coahuila',
+  'MX-COL': 'Colima',
+  'MX-DUR': 'Durango',
+  'MX-MEX': 'Estado de México',
+  'MX-GUA': 'Guanajuato',
+  'MX-GRO': 'Guerrero',
+  'MX-HID': 'Hidalgo',
+  'MX-JAL': 'Jalisco',
+  'MX-MIC': 'Michoacán',
+  'MX-MOR': 'Morelos',
+  'MX-NAY': 'Nayarit',
+  'MX-NLE': 'Nuevo León',
+  'MX-OAX': 'Oaxaca',
+  'MX-PUE': 'Puebla',
+  'MX-QUE': 'Querétaro',
+  'MX-ROO': 'Quintana Roo',
+  'MX-SLP': 'San Luis Potosí',
+  'MX-SIN': 'Sinaloa',
+  'MX-SON': 'Sonora',
+  'MX-TAB': 'Tabasco',
+  'MX-TAM': 'Tamaulipas',
+  'MX-TLA': 'Tlaxcala',
+  'MX-VER': 'Veracruz',
+  'MX-YUC': 'Yucatán',
+  'MX-ZAC': 'Zacatecas',
+};
+
+interface ReverseGeoResponse {
+  city?: string;
+  locality?: string;
+  principalSubdivision?: string;
+  principalSubdivisionCode?: string;
+  countryCode?: string;
+}
+
+function normalizeGeo(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function matchRegion(name: string | undefined, code: string | undefined): string | null {
+  if (code && REGION_CODES[code.toUpperCase()]) return REGION_CODES[code.toUpperCase()];
+  if (!name) return null;
+  const norm = normalizeGeo(name);
+  const exact = REGIONS.find((region) => normalizeGeo(region) === norm);
+  if (exact) return exact;
+  if (norm.includes('veracruz')) return 'Veracruz';
+  if (norm.includes('michoacan')) return 'Michoacán';
+  if (norm.includes('coahuila')) return 'Coahuila';
+  if (norm.includes('estado de mexico') || norm === 'mexico') return 'Estado de México';
+  if (norm.includes('ciudad de mexico') || norm === 'cdmx') return 'Ciudad de México';
+  return REGIONS.find((region) => normalizeGeo(region).startsWith(norm) || norm.startsWith(normalizeGeo(region))) ?? null;
+}
 
 type FieldErrors = Partial<Record<keyof CustomerInfo, string>>;
 
@@ -56,7 +137,7 @@ const INITIAL_FORM: CustomerInfo = {
   phone: '',
   email: '',
   delivery: 'despacho',
-  region: REGIONS[0],
+  region: '',
   comuna: '',
   address: '',
   notes: '',
@@ -112,6 +193,8 @@ export function Checkout() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [geoStatus, setGeoStatus] = useState<'idle' | 'locating' | 'success' | 'error'>('idle');
+  const [geoMessage, setGeoMessage] = useState('');
   const startedTrack = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -139,6 +222,82 @@ export function Checkout() {
     setFormError('');
   };
 
+  const handleUseLocation = () => {
+    if (form.delivery !== 'despacho') return;
+    if (!('geolocation' in navigator)) {
+      setGeoStatus('error');
+      setGeoMessage('Tu navegador no permite usar la ubicación. Completa tu estado y municipio manualmente.');
+      return;
+    }
+    setGeoStatus('locating');
+    setGeoMessage('Solicitando permiso de ubicación al navegador…');
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          // Redondeamos a 3 decimales (~110 m): suficiente para estado y municipio, sin guardar la ubicación exacta.
+          const lat = position.coords.latitude.toFixed(3);
+          const lng = position.coords.longitude.toFixed(3);
+          const response = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=es`,
+          );
+          if (!response.ok) throw new Error('reverse_geocode_failed');
+          const data = (await response.json()) as ReverseGeoResponse;
+          if (data.countryCode && data.countryCode !== 'MX') {
+            setGeoStatus('error');
+            setGeoMessage(
+              'Parece que estás fuera de México. Elige tu estado manualmente o escríbenos por WhatsApp para coordinar un envío internacional.',
+            );
+            track('location_prefill', { method: 'gps', success: false, reason: 'outside_mx' });
+            return;
+          }
+          const region = matchRegion(data.principalSubdivision, data.principalSubdivisionCode);
+          const rawMunicipality =
+            region === 'Ciudad de México' ? data.locality || data.city : data.city || data.locality;
+          const municipality = rawMunicipality?.trim();
+          if (region) {
+            setForm((prev) => ({
+              ...prev,
+              region,
+              comuna: municipality && municipality.length >= 2 ? municipality : prev.comuna,
+            }));
+            setErrors((prev) => ({ ...prev, region: undefined, comuna: undefined }));
+          } else if (municipality && municipality.length >= 2) {
+            setForm((prev) => ({ ...prev, comuna: municipality }));
+            setErrors((prev) => ({ ...prev, comuna: undefined }));
+          }
+          setFormError('');
+          if (region && municipality) {
+            setGeoStatus('success');
+            setGeoMessage(
+              `Ubicación detectada: ${municipality}, ${region}. Revisa que sea correcta y agrega tu calle, número y código postal.`,
+            );
+          } else if (region) {
+            setGeoStatus('success');
+            setGeoMessage(`Detectamos ${region}. Elige tu municipio o alcaldía manualmente.`);
+          } else {
+            setGeoStatus('error');
+            setGeoMessage('Detectamos tu ubicación, pero no reconocimos tu estado. Selecciónalo manualmente.');
+          }
+          track('location_prefill', { method: 'gps', success: Boolean(region), country: 'MX' });
+        } catch {
+          setGeoStatus('error');
+          setGeoMessage('No pudimos obtener tu estado y municipio en este momento. Complétalos manualmente.');
+          track('location_prefill', { method: 'gps', success: false, reason: 'geocode_failed' });
+        }
+      },
+      (error) => {
+        setGeoStatus('error');
+        setGeoMessage(
+          error.code === error.PERMISSION_DENIED
+            ? 'No diste permiso de ubicación. Puedes completar tu estado y municipio manualmente.'
+            : 'No pudimos obtener tu ubicación. Inténtalo de nuevo o complétala manualmente.',
+        );
+        track('location_prefill', { method: 'gps', success: false, reason: 'unavailable' });
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
+    );
+  };
+
   const validate = (): CustomerInfo | null => {
     const next: FieldErrors = {};
     const name = form.name.trim();
@@ -149,12 +308,12 @@ export function Checkout() {
 
     if (name.length < 3) next.name = 'Ingresa tu nombre y apellido.';
     const digits = phone.replace(/\D/g, '');
-    if (digits.length < 8 || digits.length > 15) next.phone = 'Ingresa un WhatsApp válido (ej. +56 9 1234 5678).';
+    if (digits.length < 8 || digits.length > 15) next.phone = 'Ingresa un WhatsApp válido (ej. +52 55 0000 0000).';
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = 'Revisa el formato de tu correo.';
     if (form.delivery === 'despacho') {
-      if (!form.region) next.region = 'Selecciona tu región.';
-      if (comuna.length < 2) next.comuna = 'Ingresa tu comuna.';
-      if (address.length < 6) next.address = 'Ingresa calle, número y departamento o casa.';
+      if (!form.region) next.region = 'Selecciona tu estado.';
+      if (comuna.length < 2) next.comuna = 'Ingresa tu municipio o alcaldía.';
+      if (address.length < 6) next.address = 'Ingresa calle, número, colonia y código postal.';
     }
 
     setErrors(next);
@@ -385,7 +544,7 @@ export function Checkout() {
                       name="name"
                       type="text"
                       autoComplete="name"
-                      placeholder="Ej. Camila Rojas"
+                      placeholder="Tu nombre y apellido"
                       value={form.name}
                       onChange={(e) => updateField('name', e.target.value)}
                       aria-invalid={Boolean(errors.name)}
@@ -405,7 +564,7 @@ export function Checkout() {
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
-                      placeholder="+56 9 1234 5678"
+                      placeholder="+52 55 0000 0000"
                       value={form.phone}
                       onChange={(e) => updateField('phone', e.target.value)}
                       aria-invalid={Boolean(errors.phone)}
@@ -426,7 +585,7 @@ export function Checkout() {
                       name="email"
                       type="email"
                       autoComplete="email"
-                      placeholder="tucorreo@ejemplo.cl"
+                      placeholder="tucorreo@ejemplo.mx"
                       value={form.email}
                       onChange={(e) => updateField('email', e.target.value)}
                       aria-invalid={Boolean(errors.email)}
@@ -446,7 +605,7 @@ export function Checkout() {
                   <span className="step-dot">2</span>
                   <div>
                     <h2>Entrega</h2>
-                    <p>Despachamos a todo Chile o coordinamos un retiro por WhatsApp.</p>
+                    <p>Despachamos a todo México o coordinamos un retiro por WhatsApp.</p>
                   </div>
                 </div>
 
@@ -484,9 +643,43 @@ export function Checkout() {
                 </div>
 
                 {form.delivery === 'despacho' ? (
+                  <>
+                    <div className="geo-row">
+                      <span className="geo-row__icon" aria-hidden="true">
+                        <MapPin size={18} />
+                      </span>
+                      <div className="geo-row__text">
+                        <strong>Completa tu estado y municipio automáticamente</strong>
+                        <small>
+                          Con tu permiso, usamos tu ubicación aproximada solo para sugerir tu estado y municipio. No se
+                          guarda ni se envía a analítica.
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm geo-btn"
+                        onClick={handleUseLocation}
+                        disabled={geoStatus === 'locating'}
+                      >
+                        {geoStatus === 'locating' ? (
+                          <>
+                            <Loader2 size={15} className="spin" /> Ubicando…
+                          </>
+                        ) : (
+                          <>
+                            <MapPin size={15} /> Usar mi ubicación
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    {geoMessage && (
+                      <p className={`geo-message geo-message--${geoStatus}`} role="status" aria-live="polite">
+                        {geoMessage}
+                      </p>
+                    )}
                   <div className="form-grid">
                     <div className={`field ${errors.region ? 'has-error' : ''}`}>
-                      <label htmlFor="checkout-region">Región *</label>
+                      <label htmlFor="checkout-region">Estado *</label>
                       <select
                         id="checkout-region"
                         name="region"
@@ -494,6 +687,7 @@ export function Checkout() {
                         onChange={(e) => updateField('region', e.target.value)}
                         aria-invalid={Boolean(errors.region)}
                       >
+                        <option value="">Selecciona tu estado</option>
                         {REGIONS.map((region) => (
                           <option key={region} value={region}>
                             {region}
@@ -503,13 +697,13 @@ export function Checkout() {
                       {errors.region && <span className="field__error">{errors.region}</span>}
                     </div>
                     <div className={`field ${errors.comuna ? 'has-error' : ''}`}>
-                      <label htmlFor="checkout-comuna">Comuna *</label>
+                      <label htmlFor="checkout-comuna">Municipio o alcaldía *</label>
                       <input
                         id="checkout-comuna"
                         name="comuna"
                         type="text"
                         autoComplete="address-level2"
-                        placeholder="Ej. Ñuñoa"
+                        placeholder="Ej. Centro"
                         value={form.comuna}
                         onChange={(e) => updateField('comuna', e.target.value)}
                         aria-invalid={Boolean(errors.comuna)}
@@ -523,7 +717,7 @@ export function Checkout() {
                         name="address"
                         type="text"
                         autoComplete="street-address"
-                        placeholder="Calle, número, departamento o casa"
+                        placeholder="Calle, número, colonia, código postal"
                         value={form.address}
                         onChange={(e) => updateField('address', e.target.value)}
                         aria-invalid={Boolean(errors.address)}
@@ -531,6 +725,12 @@ export function Checkout() {
                       {errors.address && <span className="field__error">{errors.address}</span>}
                     </div>
                   </div>
+                  <p className="privacy-hint">
+                    <ShieldCheck size={15} /> Tu dirección y ubicación se usan solo para coordinar la entrega. No se
+                    envían a herramientas de analítica ni se comparten con terceros fuera de Mercado Pago, WhatsApp y el
+                    servicio de despacho. <Link to="/politicas#privacidad">Política de privacidad</Link>.
+                  </p>
+                  </>
                 ) : (
                   <div className="retiro-note">
                     <MapPin size={18} />
@@ -549,7 +749,7 @@ export function Checkout() {
                     id="checkout-notes"
                     name="notes"
                     rows={3}
-                    placeholder="Dedicatoria, horario de entrega, referencia de dirección o algún detalle especial."
+                    placeholder="Dedicatoria, horario de entrega, referencias de dirección o algún detalle especial."
                     value={form.notes}
                     onChange={(e) => updateField('notes', e.target.value)}
                   />
